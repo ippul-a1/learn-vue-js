@@ -9546,4 +9546,2489 @@ summary:focus-visible,
 }
 </style>
 
+<!--------------------------------------------------------------------
+File   : BLCTRTREQREG.vue
+Author : CJ Developer
+Desc   : Contract > Request contract > Request form
+---------------------------------------------------------------------->
+<template>
+	<div class="sideRight">
+		<div class="leftArea">
+			<div class="menu-container">
+				<div class="menu-name">
+					<template v-if="userRole === 'default' && isEdit && mode === REG">
+						<p>{{ t('LBL.NEW.001') }} {{ t('LBL.APLY.001') }}</p>
+					</template>
+
+					<template v-else>
+						<BTooltip
+							class="menu-title-wrap"
+							content-class="menu-title-tooltip"
+							:content="ctrtReqForm.reqCtrtNm ?? ''"
+							position="bottom"
+						>
+							<p class="menu-title">
+								{{ t('LBL.APLY.001') }} / {{ ctrtReqForm.ctrtReqId }} -
+								{{ ctrtReqForm.reqCtrtNm }}
+							</p>
+						</BTooltip>
+						<!-- <BBadge :icon="currentBadge?.icon" :variant="currentBadge?.variant">
+							{{ currentBadge?.text }}
+						</BBadge> -->
+						<BBadge
+							:icon="
+								CONTRACT_REQUEST_STATUS_BADGES[ctrtReqForm.ctrtReqSttsCd]?.icon
+							"
+							:variant="
+								CONTRACT_REQUEST_STATUS_BADGES[ctrtReqForm.ctrtReqSttsCd]
+									?.variant
+							"
+						>
+							{{ requestStatusLabel }}
+						</BBadge>
+					</template>
+				</div>
+
+				<div class="menu-action">
+					<BButton
+						v-if="canRedraft"
+						size="small"
+						no-border
+						icon="ico-20-refeash"
+						:disabled="isLoading || isRedrafting"
+						@click="onClickRedraft"
+					>
+						{{ t('MSG.CHCCTRT.040') }}
+					</BButton>
+					<!-- 기본 페이지 버튼 -->
+					<template
+						v-if="
+							userRole === 'default' &&
+							[0, 2, 7].includes(userStatus) &&
+							!isApprover
+						"
+					>
+						<BButton
+							size="small"
+							no-border
+							icon="ico-20-cancelBefore"
+							:disabled="isLoading"
+							@click="onClickCancel"
+						>
+							{{ t('BTN.CNCL.001') }}
+						</BButton>
+						<!-- </template>
+					<template
+						v-if="userRole === 'default' && userStatus <= 2 && !isApprover"
+					> -->
+
+						<BButton
+							auth="saveAuthYn"
+							size="small"
+							no-border
+							icon="ico-20-save"
+							:disabled="isLoading"
+							@click="onClickSave"
+						>
+							{{ t('BTN.SAVE.001') }}
+						</BButton>
+
+						<BButton
+							v-show="userStatus === 0"
+							auth="etcAuthYn1"
+							size="small"
+							no-border
+							icon="ico-20-cirCheckSolid-red"
+							:disabled="isLoading"
+							@click="onClickCheck"
+						>
+							{{ t('BTN.CTRTREQ.002') }}
+						</BButton>
+					</template>
+
+					<!-- <template v-if="userRole === 'viewer'">
+						<BButton
+							auth="etcAuthYn6"
+							size="small"
+							no-border
+							icon="ico-20-editPen"
+							:disabled="isLoading"
+							@click="onClickEdit"
+						>
+							{{ t('BTN.MOD.001') }}
+						</BButton>
+					</template> -->
+
+					<!-- 법무팀 대상 버튼 (Draft(0), Resubmission required(1), Confirmed(5))-->
+					<template
+						v-if="
+							userRole === 'legal' && isLicensing && [1, 5].includes(userStatus)
+						"
+					>
+						<BButton
+							auth="etcAuthYn2"
+							size="small"
+							no-border
+							icon="ico-20-submit-red"
+							:disabled="isLoading"
+							@click="onClickSubmit"
+						>
+							{{ t('BTN.SMBS.001') }}
+						</BButton>
+					</template>
+					<template
+						v-if="
+							userRole === 'legal' &&
+							!isLicensing &&
+							[0, 1, 5].includes(userStatus)
+						"
+					>
+						<BButton
+							auth="etcAuthYn2"
+							size="small"
+							no-border
+							icon="ico-20-submit-red"
+							:disabled="isLoading"
+							@click="onClickSubmit"
+						>
+							{{ t('BTN.SMBS.001') }}
+						</BButton>
+					</template>
+
+					<!--  Reviewer 대상 버튼 / 요청자가 Under Legal Review인 건에 대해 검증
+						                        리뷰어가 Legal Review인 건에 대해 검증
+						                        라이센싱 - 승인자가 appproved whth comment인 건에 대해 검증
+						                        마케팅 - 요청자가 appproved whth comment인 건에 대해 검증 -->
+					<template v-if="canShow && !isEdit">
+						<BButton
+							auth="etcAuthYn3"
+							size="small"
+							no-border
+							icon="ico-20-review"
+							:disabled="isLoading"
+							@click="onClickReview"
+						>
+							{{ t('BTN.REVIEW.001') }}
+						</BButton>
+					</template>
+
+					<!--  Requester 대상 버튼 -->
+					<template v-if="userRole === 'requester'">
+						<template v-if="userStatus === 2">
+							<BButton
+								auth="etcAuthYn4"
+								size="small"
+								no-border
+								icon="ico-20-refeash"
+								:disabled="isLoading"
+								@click="onClickPending"
+							>
+								{{ t('BTN.PEND.001') }}
+							</BButton>
+
+							<BButton
+								auth="etcAuthYn5"
+								size="small"
+								no-border
+								icon="ico-20-cirExclamSolid-red"
+								:disabled="isLoading"
+								@click="onClickReject"
+							>
+								{{ t('BTN.REJECT.001') }}
+							</BButton>
+						</template>
+						<!-- Requester && Under review / Under Legal Review 상태 일 경우 버튼 노출 -->
+						<template v-if="[2, 7].includes(userStatus)">
+							<BButton
+								auth="etcAuthYn6"
+								size="small"
+								no-border
+								icon="ico-20-editPen"
+								:disabled="isLoading"
+								@click="onClickEdit"
+							>
+								{{ t('BTN.MOD.001') }}
+							</BButton>
+						</template>
+					</template>
+					<!-- 계약구분이 라이센시 && Darft 상태 && 승인자일 경우 버튼 노출 -->
+					<template
+						v-if="
+							isLicensing &&
+							userStatus === 0 &&
+							isApprover &&
+							ctrtReqForm?.ctrtReqSttsCd == 'S01'
+						"
+					>
+						<BButton
+							auth="etcAuthYn5"
+							size="small"
+							no-border
+							icon="ico-20-cirExclamSolid-red"
+							:disabled="isLoading"
+							@click="onClickReject"
+						>
+							{{ t('BTN.REJECT.001') }}
+						</BButton>
+
+						<BButton
+							auth="etcAuthYn8"
+							size="small"
+							no-border
+							icon="ico-20-cirCheck"
+							:disabled="isLoading"
+							@click="onClickConfirm"
+						>
+							{{ t('BTN.CNFM.001') }}
+						</BButton>
+					</template>
+					<template v-if="userRole !== 'default' || userStatus === 5">
+						<BButton
+							v-show="!isNewTab"
+							size="small"
+							no-border
+							icon="ico-20-list"
+							:disabled="isLoading"
+							@click="onClickMoveList"
+						>
+							{{ t('BTN.LIST.001') }}
+						</BButton>
+					</template>
+				</div>
+			</div>
+
+			<!-- 계약 승인 진행 현황: 기존 조회 결과를 이용한 단계 및 상세 정보 -->
+			<BLContractApprovalProgress
+				v-if="showApprovalProgress && !isLoading"
+				:request="ctrtReqForm"
+				:type-codes="cmCds.CTRT_TP_CD"
+				:status-codes="cmCds.CTRT_REQ_STTS_CD"
+				:submitted-label="t('LBL.SBMS.002')"
+				:reviewers="reViewerList"
+				:legal-members="legalMemberList"
+				:responses="commentList"
+				:contract-files="readContractFileList"
+				:supporting-files="readFileList"
+				@download-file="onFileSave"
+			/>
+
+			<!-- 기본 페이지 Form 영역 -->
+			<template v-if="userRole === 'default' && isEdit">
+				<BForm id="ctrtReqForm" ref="refForm" v-model="ctrtReqForm">
+					<BTableWrap>
+						<template #colgroup>
+							<col style="width: 200px" />
+							<col style="width: auto" />
+							<col style="width: 200px" />
+							<col style="width: auto" />
+						</template>
+
+						<BTableRow>
+							<BTableCell :title="t('LBL.CTRTTP.001')" required="true">
+								<!-- Contract type -->
+								<BSelect
+									id="ctrtTpGb"
+									v-model="ctrtReqForm.ctrtTpGb"
+									:placeholder="t('MSG.VAL.225', [t('LBL.CTRTTP.001')])"
+									:validation="{ required: true }"
+									:message="{
+										error: t('MSG.VAL.033', [t('LBL.CTRTTP.001')]),
+									}"
+									@select="onSelectCtrtTpCd"
+								>
+									<BOption
+										v-for="option in contactType"
+										:key="option.id"
+										:value="option.value"
+										:label="option.label"
+									/>
+								</BSelect>
+							</BTableCell>
+							<BTableCell :title="t('LBL.CTRTCTGTP.001')" required="true">
+								<BSelect
+									id="ctrtTpCd"
+									:key="ctrtReqForm.ctrtTpGb"
+									v-model="ctrtReqForm.ctrtTpCd"
+									:placeholder="t('MSG.VAL.225', [t('LBL.CTRTCTGTP.001')])"
+									:validation="{ required: true }"
+									:message="{
+										error: t('MSG.VAL.033', [t('LBL.CTRTCTGTP.001')]),
+									}"
+									@select="onSelectFormSetting"
+								>
+									<BOption
+										v-for="option in ctrtTpList"
+										:key="option.id"
+										:value="option.value"
+										:label="option.label"
+									/>
+								</BSelect>
+							</BTableCell>
+						</BTableRow>
+						<!-- Contract type이 'Licensing'일 경우만 노출 isLicensing -->
+						<!-- <template v-if="ctrtReqForm.ctrtTpCd !== 'MKT'"> -->
+						<!-- <template v-if="isLicensing"> -->
+						<BTableRow>
+							<th class="label-cell" rowspan="2">
+								<span class="required">
+									{{ t('LBL.COMMONCODE.002') }}
+								</span>
+							</th>
+
+							<BTableCell value-span="3">
+								<BSelect
+									id="licseCompCd"
+									v-model="ctrtReqForm.licseCompCd"
+									:placeholder="t('MSG.VAL.225', [t('LBL.COMMONCODE.002')])"
+									:message="{
+										error: t('MSG.VAL.033', [t('LBL.COMMONCODE.002')]),
+									}"
+									search
+									@select="ctrtReqForm.licseCompNm = null"
+								>
+									<BOption
+										v-for="option in licseCompList"
+										:key="option.id"
+										:value="option.value"
+										:label="option.label"
+									/>
+								</BSelect>
+							</BTableCell>
+						</BTableRow>
+						<!-- </template> -->
+						<BTableRow>
+							<BTableCell value-span="3">
+								<!-- Licensee Name -->
+								<BInput
+									id="licseCompNm"
+									v-model="ctrtReqForm.licseCompNm"
+									:message="{
+										error: t('MSG.VAL.228', [t('LBL.LICNM.001')]),
+									}"
+									:disabled="ctrtReqForm.licseCompCd !== null ? true : false"
+									:max-length="200"
+									size="small"
+									@input="ctrtReqForm.licseCompCd = null"
+								>
+								</BInput>
+							</BTableCell>
+						</BTableRow>
+						<!-- 계약유형이 MLIC(Marketing (Royalty))/MKT(Marketing)/CMKT(Marketing-consultant)) 일때 보이게-->
+						<BTableRow v-if="contractType === 'Marketing'">
+							<BTableCell
+								:title="t('LBL.GMIC.001')"
+								required="true"
+								value-span="3"
+							>
+								<!-- GMIC Code -->
+								<BInput
+									id="gbdgtCd"
+									v-model="ctrtReqForm.gbdgtCd"
+									:placeholder="t('MSG.VAL.228', [t('LBL.GMIC.001')])"
+									:validation="{ required: true }"
+									:message="{
+										error: t('MSG.VAL.032', [t('MSG.CHCCTRT.017')]),
+									}"
+									size="small"
+									autocomplete="off"
+									no-label
+									search
+									@search="openPopupSearchGMIC"
+								/>
+							</BTableCell>
+						</BTableRow>
+						<BTableRow>
+							<BTableCell
+								:title="t('LBL.CTRT.003')"
+								required="true"
+								value-span="3"
+							>
+								<BInput
+									id="reqCtrtNm"
+									v-model="ctrtReqForm.reqCtrtNm"
+									:placeholder="t('MSG.VAL.227', [t('LBL.CTRT.003')])"
+									:validation="{ required: true }"
+									:message="{
+										error: t('MSG.VAL.228', [t('LBL.CTRT.003')]),
+									}"
+									:max-length="200"
+									size="small"
+								>
+								</BInput>
+							</BTableCell>
+						</BTableRow>
+
+						<BTableRow>
+							<BTableCell :title="t('LBL.CTRT.004')" value-span="3">
+								<!-- Original Contract -->
+								<BInput
+									id="orgCtrtNm"
+									v-model="ctrtReqForm.orgCtrtNm"
+									:message="{
+										error: t('MSG.CHCCTRT.003'),
+									}"
+									size="small"
+									search
+									@search="onContractSearch"
+								/>
+								<BInput
+									v-show="false"
+									id="orgCtrtId"
+									v-model="ctrtReqForm.orgCtrtId"
+								/>
+							</BTableCell>
+						</BTableRow>
+
+						<BTableRow>
+							<BTableCell :title="t('LBL.CTRTPRPS.001')" value-span="3">
+								<!-- Contract Purpose -->
+								<BTextarea
+									id="reqCtrtPrpsCntn"
+									v-model="ctrtReqForm.reqCtrtPrpsCntn"
+									:message="{
+										error: t('MSG.VAL.228', [t('LBL.CTRTPRPS.001')]),
+									}"
+									:max-length="2000"
+									size="small"
+								>
+								</BTextarea>
+							</BTableCell>
+						</BTableRow>
+						<BTableRow>
+							<BTableCell :title="t('LBL.CTRTPROD.001')" value-span="3">
+								<!-- Contract Period -->
+								<BDateRange
+									v-model="ctrtReqForm"
+									from-field="ctrtStrtDt"
+									to-field="ctrtEndDt"
+									:message="{
+										error: t('MSG.VAL.033', [t('LBL.CTRTPROD.001')]),
+									}"
+									size="small"
+									day
+								>
+								</BDateRange>
+							</BTableCell>
+						</BTableRow>
+						<BTableRow>
+							<BTableCell
+								:title="t('LBL.CTRTCRNCY.001')"
+								:value-span="contractType === 'Marketing' ? 1 : 3"
+							>
+								<!-- Contract Currency -->
+								<BSelect
+									id="ctrtCrncyCd"
+									v-model="ctrtReqForm.ctrtCrncyCd"
+									:message="{
+										error: t('MSG.VAL.033', [t('LBL.CTRTCRNCY.001')]),
+									}"
+									size="small"
+								>
+									<BOption
+										v-for="option in cmCds.CRNCY_CD"
+										:key="option.id"
+										:value="option.value"
+										:label="option.label"
+									/>
+								</BSelect>
+							</BTableCell>
+							<template v-if="contractType === 'Marketing'">
+								<BTableCell :title="t('LBL.CTRTAMT.001')">
+									<!-- Contract Amount -->
+									<BNumber
+										id="ctrtAmt"
+										v-model="ctrtReqForm.ctrtAmt"
+										:message="{
+											error: t('MSG.VAL.228', [t('LBL.CTRTAMT.001')]),
+										}"
+										size="small"
+										fraction="4"
+										:max-value="999999999999999.9999"
+									>
+									</BNumber>
+								</BTableCell>
+							</template>
+						</BTableRow>
+					</BTableWrap>
+				</BForm>
+			</template>
+
+			<!-- 그 외 페이지 정보 노출 영역 -->
+			<template v-else>
+				<BTableWrap>
+					<template #colgroup>
+						<col style="width: 200px" />
+						<col style="width: auto" />
+						<col style="width: 200px" />
+						<col style="width: auto" />
+					</template>
+
+					<BTableRow>
+						<BTableCell :title="t('LBL.CTRT.002')" value-span="3">
+							{{ ctrtReqForm.ctrtTpNm }}
+						</BTableCell>
+					</BTableRow>
+
+					<BTableRow>
+						<BTableCell :title="t('LBL.COMMONCODE.002')" value-span="3">
+							<p v-if="commonUtils.gfn_isNotEmpty(ctrtReqForm.licseCompCdNm)">
+								{{ ctrtReqForm.licseCompCdNm }}
+							</p>
+							<p v-else>{{ ctrtReqForm.licseCompNm }}</p>
+						</BTableCell>
+					</BTableRow>
+
+					<template v-if="contractType === 'Marketing'">
+						<BTableRow>
+							<BTableCell :title="t('LBL.GMIC.001')" value-span="3">
+								{{ ctrtReqForm.gbdgtCd }}
+							</BTableCell>
+						</BTableRow>
+					</template>
+
+					<BTableRow>
+						<BTableCell :title="t('LBL.CTRTPRPS.001')" value-span="3">
+							<!-- Contract Purpose -->
+							{{ ctrtReqForm?.reqCtrtPrpsCntn }}
+						</BTableCell>
+					</BTableRow>
+					<BTableRow>
+						<BTableCell :title="t('LBL.CTRTPROD.001')" value-span="3">
+							<!-- Contract Period -->
+							<p v-if="commonUtils.gfn_isNotEmpty(ctrtReqForm.ctrtStrtDt)">
+								{{ ctrtReqForm?.ctrtStrtDt }}~{{ ctrtReqForm?.ctrtEndDt }}
+							</p>
+						</BTableCell>
+					</BTableRow>
+					<BTableRow>
+						<BTableCell
+							:title="t('LBL.CTRTCRNCY.001')"
+							:value-span="contractType === 'Marketing' ? 1 : 3"
+						>
+							<!-- Contract Currency -->
+							{{
+								cmCds.CRNCY_CD.find(
+									option => option.value === ctrtReqForm?.ctrtCrncyCd,
+								)?.label
+							}}
+						</BTableCell>
+						<template v-if="contractType === 'Marketing'">
+							<BTableCell :title="t('LBL.CTRTAMT.001')">
+								<!-- Contract Amount -->
+								{{
+									royaltyUtils.convertCrncyFmt({
+										amount: ctrtReqForm?.ctrtAmt ?? 0,
+										crncyCd: ctrtReqForm?.ctrtCrncyCd ?? 'USD',
+										style: 'currency',
+									})
+								}}
+							</BTableCell>
+						</template>
+					</BTableRow>
+					<BTableRow>
+						<BTableCell title="Requester">{{ ctrtReqForm.userNm }}</BTableCell>
+						<BTableCell title="Request date">
+							{{ ctrtReqForm.reqDttm }}
+						</BTableCell>
+					</BTableRow>
+
+					<BTableRow>
+						<BTableCell title="Request ID">{{
+							ctrtReqForm.ctrtReqId
+						}}</BTableCell>
+						<BTableCell title="Status">
+							{{ requestStatusLabel }}
+						</BTableCell>
+					</BTableRow>
+				</BTableWrap>
+			</template>
+
+			<BTitle :title="t('LBL.CTRT.012')" class="mt-32" />
+
+			<!-- Contact info -->
+			<div class="editor-layout">
+				<BEditor
+					:id="editorId"
+					ref="refEditor"
+					v-model="editor"
+					:config="editorConfig"
+					@load="onLoadEditor"
+				/>
+			</div>
+		</div>
+
+		<!-- 우측 컨트롤 영역 -->
+		<div class="rightArea">
+			<!-- Contract -->
+			<BTitle title="Contract" />
+
+			<ul v-if="readContractFileList?.length" class="list-files">
+				<li v-for="(file, index) in readContractFileList" :key="index">
+					<div class="name">{{ file.fileNm }}.{{ file.fextnNm }}</div>
+
+					<div class="button">
+						<BButton
+							only-icon
+							icon="ico-16-download"
+							@click="onFileSave(file)"
+						/>
+
+						<!-- 사용자가 법무팀일 경우만 Delete 버튼 노출 -->
+						<BButton
+							v-if="userRole === 'legal' && userStatus <= 2"
+							only-icon
+							icon="ico-16-deleteFile"
+							@click="onFileDelete('CONTRACT', file, index)"
+						/>
+					</div>
+				</li>
+			</ul>
+
+			<ul v-if="fileContractList?.length" class="list-files">
+				<li v-for="(file, index) in fileContractList" :key="index">
+					<div class="name">{{ file.fileNm }}.{{ file.fextnNm }}</div>
+
+					<div class="button">
+						<!-- 사용자가 법무팀일 경우만 Delete 버튼 노출 -->
+						<BButton
+							v-if="userRole === 'legal' && userStatus <= 2"
+							only-icon
+							icon="ico-16-deleteFile"
+							@click="onFileDelete('CONTRACT', file, index)"
+						/>
+					</div>
+				</li>
+			</ul>
+
+			<!-- 법무팀이 제출할 수 있는 상태에서만 계약 추가 버튼을 표시
+				 Licensing은 확인 이후에, Marketing은 제출 직후부터 계약 초안을 등록 -->
+			<div
+				v-if="
+					userRole === 'legal' &&
+					(isLicensing
+						? [1, 5].includes(userStatus)
+						: [0, 1, 5].includes(userStatus))
+				"
+				class="flex justify-center mt-8"
+			>
+				<!-- Add contract -->
+				<BFileUpload
+					id="fileUpload-1"
+					class="btn-upload"
+					:file="fileContract"
+					:file-info-list="fileContractList"
+					:file-grp-no="fileGrpNo"
+					:read-info-list="readContractFileList"
+					:per-size="10"
+					:max-size="50"
+					:ext="'ppt|doc|xls|pptx|xlsx|docx|txt|jpg|gif|bmp|jpeg|pdf|tif|png|svg'"
+					multiple
+					no-label
+					no-input
+					btn-nm="Add contract"
+					@update:file="fileContract = $event"
+					@update:file-info-list="fileContractList = $event"
+				/>
+			</div>
+
+			<hr class="hr mt-16 mb-16" />
+
+			<!-- File -->
+			<BTitle title="File" />
+
+			<ul v-if="readFileList?.length" class="list-files">
+				<li v-for="(file, index) in readFileList" :key="index">
+					<div class="name">{{ file.fileNm }}.{{ file.fextnNm }}</div>
+
+					<div class="button">
+						<BButton
+							only-icon
+							icon="ico-16-download"
+							@click="onFileSave(file)"
+						/>
+
+						<!-- 사용자가 기본값일 경우만 Delete 버튼 노출 -->
+						<BButton
+							v-if="userRole === 'default' && [0, 2, 7].includes(userStatus)"
+							only-icon
+							icon="ico-16-deleteFile"
+							@click="onFileDelete('ADD', file, index)"
+						/>
+					</div>
+				</li>
+			</ul>
+			<ul v-if="fileAddList?.length" class="list-files">
+				<li v-for="(file, index) in fileAddList" :key="index">
+					<div class="name">{{ file.fileNm }}.{{ file.fextnNm }}</div>
+
+					<div class="button">
+						<!-- <BButton only-icon icon="ico-16-download" @click="onFileSave(file)" /> -->
+
+						<!-- 사용자가 기본값일 경우만 Delete 버튼 노출 -->
+						<BButton
+							v-if="userRole === 'default' && [0, 2, 7].includes(userStatus)"
+							only-icon
+							icon="ico-16-deleteFile"
+							@click="onFileDelete('ADD', file, index)"
+						/>
+					</div>
+				</li>
+			</ul>
+
+			<!-- 사용자가 기본값일 경우만 File Upload 버튼 노출 -->
+			<div
+				v-if="userRole === 'default' && [0, 2, 7].includes(userStatus)"
+				class="flex justify-center mt-8"
+			>
+				<!-- Add File -->
+				<BFileUpload
+					id="fileUpload-2"
+					class="btn-upload"
+					:file="fileAdd"
+					:file-info-list="fileAddList"
+					:read-info-list="readFileList"
+					:per-size="10"
+					:max-size="50"
+					:ext="'ppt|doc|xls|pptx|xlsx|docx|txt|jpg|gif|bmp|jpeg|pdf|tif|png|svg'"
+					multiple
+					no-label
+					no-input
+					btn-nm="Add File"
+					@update:file="fileAdd = $event"
+					@update:file-info-list="fileAddList = $event"
+				/>
+			</div>
+
+			<hr class="hr mt-16 mb-16" />
+
+			<!-- Reviewer -->
+			<BTitle title="Reviewer" class="mb-0" />
+
+			<BLContractReviewerSelect
+				v-if="userRole === 'default' && [0, 2, 7].includes(userStatus)"
+				id="rvwrIds"
+				v-model="ctrtReqForm.rvwrIds"
+				class="mt-10"
+				:options="reViewerList"
+				:loading="isReviewerLoading || isInitializingRequest"
+				:load-error="reviewerLoadError"
+				@retry="getReviewerList()"
+			/>
+			<!-- 그 외 Reviewer 리스트만 노출 -->
+			<div
+				v-else
+				class="badge-area"
+				:class="{ 'mt-10': selectViewerList?.length }"
+			>
+				<BBadge
+					v-for="option in selectViewerList"
+					:key="option.value"
+					:variant="primary"
+					type="tag"
+				>
+					{{ option.label }}
+				</BBadge>
+			</div>
+
+			<hr class="hr mt-16 mb-16" />
+
+			<BTitle :title="t('LBL.CMNT.001')" />
+
+			<BLContractRequestComments
+				:request="ctrtReqForm"
+				:type-codes="cmCds.CTRT_TP_CD"
+				:status-codes="cmCds.CTRT_REQ_STTS_CD"
+				:submitted-label="t('LBL.SBMS.002')"
+				:reviewers="reViewerList"
+				:legal-members="legalMemberList"
+				:comments="commentList"
+			/>
+		</div>
+	</div>
+
+	<!-- (팝업) Select Original Contract -->
+	<BLCtrtOrgPop
+		ref="refPopupSelect"
+		@select-original-contract="handleSelectOriginalContract"
+	></BLCtrtOrgPop>
+
+	<!-- (팝업) Contract comments -->
+	<BLCtrtComntPop
+		ref="refPopupComments"
+		:role="cmntUserRole"
+		:status="cmntUserStatus"
+		:user-id="g_userId"
+		:file="fileContract"
+		:file-info-list="fileContractList"
+		:file-del-list="fileDelList"
+		:cm-cds="cmCds.REQ_CTRT_RVW"
+		:is-cmnt-viserble="isCmntViserble"
+		:is-approver="isApprover"
+		:is-rvw-complt-yn="ctrtReqForm.rvwCompltYn"
+		:contract-type="contractType"
+		@save-comment="handleSaveComment"
+		@close="fnClose"
+	></BLCtrtComntPop>
+	<!-- (팝업) Request contract view -->
+	<BLCtrtReqPop
+		ref="refPopup"
+		:in-param="ctrtReqForm"
+		:cm-cds="cmCds"
+		:reviewerlist="reViewerList"
+		:reviewers-loading="isReviewerLoading"
+		@save="onPopupSaved"
+	></BLCtrtReqPop>
+
+	<!-- (팝업) GMIC  -->
+	<GlobalBudgetPop ref="refPopupSearchGMIC" @select="onSelectGMIC" />
+</template>
+
+<script setup>
+import apiCall from '@/plugins/apiCall';
+import { isEqual, cloneDeep } from 'lodash-es';
+import commonUtils from '@brand/lib/utils/commonUtils';
+import { useMessage } from '@brand/lib/composable/useMessage';
+import fileUtils from '@brand/lib/utils/fileUtils';
+import BLCtrtOrgPop from '@/views/ctrt/ctrtreq/BLCtrtOrgPop.vue';
+import BLCtrtComntPop from '@/views/ctrt/ctrtreq/BLCtrtComntPop.vue';
+import BLCtrtReqPop from '@/views/ctrt/ctrtreq/BLCtrtReqPop.vue';
+import GlobalBudgetPop from '@/components/ctrt/ctrt/BLGlobalBudgetPop.vue';
+import BLContractRequestComments from '@/components/ctrt/ctrt/BLContractRequestComments.vue';
+import BLContractReviewerSelect from '@/components/ctrt/ctrt/BLContractReviewerSelect.vue';
+import { canRedraftContractRequest } from '@/utils/contractRequestRedraft';
+import { isCurrentRequestResponse } from '@/utils/contractRequestComments';
+import {
+	CONTRACT_REQUEST_STATUS_BADGES,
+	getContractRequestDisplayStatus,
+	getContractRequestStatusLabel,
+} from '@/utils/contractRequestStatus';
+import royaltyUtils from '@/utils/royaltyUtils';
+import contractUtils from '@/utils/contractUtils';
+import { BL_LGL_RVWR_GRP } from '@/utils/constApproval';
+import { useRefresh } from '@/composable/common/useRefresh';
+import {
+	DRAFT,
+	REVIEW,
+	RESUBMISSION,
+	REJECTED,
+	APPROVED,
+	CONFIRMED,
+	APPROVED_COMMENT,
+	LEGAL_REVIEW,
+} from '@/utils/constStatus';
+import { defineAsyncComponent, ref, shallowRef } from 'vue';
+const BLContractApprovalProgress = defineAsyncComponent(
+	() => import('@/components/ctrt/ctrt/BLContractApprovalProgress.vue'),
+);
+const message = useMessage();
+const { t } = useI18n();
+const router = useRouter();
+const route = useRoute();
+const REG = 'Register';
+const EDIT = 'Edit';
+const cmCds = await commonUtils.gfn_getMultiCmCd([
+	'CTRT_TP_CD',
+	'CTRT_REQ_STTS_CD',
+	'CRNCY_CD',
+	'REQ_CTRT_RVW',
+	'REQ_CTRT_RVW_USER',
+]);
+const isNewTab = ref(false);
+
+const { g_brndCd, g_userId, g_brndUserSeCd, g_licMngrYn, g_licseCompCd } =
+	commonUtils.gfn_getUserInfo();
+
+//로그인-라이센시여부
+const isLicse = !(g_brndUserSeCd === '01' && g_licMngrYn === 'Y');
+
+/***************************
+ * 권한 조회
+ ***************************/
+//권한 조회
+const hasAuth = await contractUtils.getHasAuth();
+console.log('hasAuth =>', hasAuth);
+//법무팀 권한 조회
+const hasLegalAuth = hasAuth?.[2] === 'BL000014';
+//Admin 권한 조회
+const hasAdminAuth = hasAuth?.[2] === 'BL000001';
+
+//권한별 계약유형코드 조회
+const CTRT_TP_CD = await contractUtils.getContractTypeCd(
+	cmCds.CTRT_TP_CD,
+	hasAuth,
+);
+
+//계약타입(유형)
+const contactType = [
+	...new Map(
+		CTRT_TP_CD.filter(item => item.rmrk1).map(item => [
+			item.rmrk1,
+			{
+				label: item.rmrk1,
+				value: item.rmrk1,
+			},
+		]),
+	).values(),
+];
+
+const refPopup = ref(null);
+const REGISTER_MENU_ID = 'BL05020000';
+const reqContent = ref(null);
+const isLoading = ref(true);
+const isInitializingRequest = ref(true);
+const isRedrafting = ref(false);
+const canRedraft = computed(() =>
+	canRedraftContractRequest(ctrtReqForm.value, g_userId),
+);
+// (팝업) Search GMIC code
+const refPopupSearchGMIC = ref(null);
+
+// 캐싱된 화면을 사용하는 경우 화면 갱신 처리
+const { setRefreshInfo } = useRefresh(() => {});
+
+// Editor
+const editorId = ref('ctrtReqCntnEditor-' + Date.now() + '-' + Math.random());
+const editor = ref(null);
+const refEditor = ref(null);
+
+/**********************************
+ * Form
+ * ********************************
+ * 	페이지 진입 시 화면 처리
+
+	// 사용자
+	default : 기본
+	legal : 법무팀 대상
+	reviewer : Reviewer 대상	
+	requester : Requester 대상
+
+	// 상태
+	Request : 0 => Draft(S01)
+	Pending : 1 => Resubmission required(S05)
+	In reviews : 2 => Under review(S02)
+	Rejected : 3 (S06)
+	Approved : 4 (S03)
+	Confirmed : 5 (R16)	
+	Approved with Comments : 6 (S04)
+	Under Legal Review : 7 (S08)
+ **********************************/
+const licseCompList = ref([{ label: t('LBL.CHKNA.001'), value: null }]);
+const reViewerList = shallowRef([]);
+const isReviewerLoading = ref(true);
+const reviewerLoadError = ref(false);
+let reviewerLoadVersion = 0;
+const selectViewerList = ref([]);
+const commentList = ref([]);
+const legalMemberList = ref([]); // 현재 유효한 법무 권한 그룹 구성원
+const refForm = ref(null);
+const gbdgtCdList = ref([]); //GMIC code
+const mode = ref(null);
+const role = ref('default');
+const isEdit = ref(false); // 수정여부
+const isLicensing = ref(true); // 계약구분 - Licensing
+const isApprover = ref(false); // 승인자여부
+const isApproveReview = ref(false); // 승인자리뷰여부
+const isRequstReview = ref(false); // 요청자리뷰여부
+const isMktApprovYn = ref(false); // 마케팅승인가능여부
+const canShow = ref(false); // Review 버튼 노출 여부
+
+const initForm = {
+	ctrtReqId: null,
+	uprCtrtReqId: null,
+	brndCd: null,
+	ctrtTpCd: null, //계약유형코드
+	licseCompCd: null, //라이선스회사코드
+	gbdgtCd: null,
+	reqrId: null,
+	reqDttm: null,
+	reqCtrtNm: null,
+	reqCntn: null,
+	reqCtrtPrpsCntn: null,
+	ctrtStrtDt: null,
+	ctrtEndDt: null,
+	ctrtCrncyCd: null,
+	ctrtAmt: null,
+	ctrtReqSttsCd: null,
+	rjctRsn: null,
+	ctrtEaprvDocN: null,
+	rvwRnd: null,
+	ctrtFileGrpNo: null,
+	atchFileGrpNo: null,
+	useYn: 'Y', //사용여부
+	orgCtrtId: null, //원계약ID
+	orgCtrtNm: null, //원계약명
+	fileContractList: [],
+	fileAddList: [],
+	rvwrIds: [], //Reviewer IDs
+	rvwList: [],
+	rvwCnt: 0,
+	userRole: null,
+	eaprvDocNo: null, //전자결재문서번호
+	eaprvSttsCd: null, //전자결재상태코드
+	atrzSeq: null, //전자결재채번
+	gbdgtCdList: [], //글로벌 예산코드
+	aprvUserId: null, // 승인자ID
+	saveGb: null, //저장구분(임시저장인지 submit인지)
+	licseCompCdNm: null, // Company Name
+	licseCompNm: null, // licensee Name
+};
+
+const ctrtReqForm = ref({ ...initForm });
+const orgForm = ref(null);
+
+// 신규 및 저장된 Draft에는 승인 단계 컴포넌트를 로드하지 않음
+const showApprovalProgress = computed(() => {
+	const request = ctrtReqForm.value;
+	const status = getContractRequestDisplayStatus(request);
+	return Boolean(request.ctrtReqId && status && status !== DRAFT);
+});
+
+// 상단 배지와 상세 정보의 상태 문구를 같은 규칙으로 계산
+const requestStatusLabel = computed(() =>
+	getContractRequestStatusLabel(
+		ctrtReqForm.value,
+		cmCds.CTRT_REQ_STTS_CD,
+		t('LBL.SBMS.002'),
+	),
+);
+
+// 현재 페이지 사용자에 따라 화면 변경
+const userRole = ref('default');
+// 현재 페이지 상태값 설정
+const userStatus = ref(0);
+const orgUserRole = ref('');
+const orgUserStatus = ref(0);
+const cmntUserRole = ref('');
+const cmntUserStatus = ref(0);
+const contractType = ref(''); //Licensing/Marketing
+
+const statusMap = {
+	S01: { sttsCd: DRAFT, userStatus: 0 }, // Draft
+	S05: { sttsCd: RESUBMISSION, userStatus: 1 }, // Resubmission required
+	S02: { sttsCd: REVIEW, userStatus: 2 }, // Under review
+	S06: { sttsCd: REJECTED, userStatus: 3 }, // Rejected
+	S03: { sttsCd: APPROVED, userStatus: 4 }, // Approved
+	R16: { sttsCd: CONFIRMED, userStatus: 5 }, // Confirmed
+	S04: { sttsCd: APPROVED_COMMENT, userStatus: 6 }, // Approved with Comments
+	S08: { sttsCd: LEGAL_REVIEW, userStatus: 7 }, // Under Legal Review
+};
+
+const editorConfig = ref({
+	Width: '100%',
+	Height: '100%',
+	Mode: 'view',
+	Placeholder: {
+		Content: t('MSG.CHCCTRT.018'),
+		// 'Please enter the information for requesting the legal team to write the contract. \n Including contract info, Grant(Royalty rates), MGR and so on',
+	},
+});
+
+function setEditorMode() {
+	if (!editor.value) return;
+
+	if (userRole.value === 'default' && isEdit.value) {
+		editor.value?.SetEditorMode('edit', editorId.value);
+	} else {
+		editor.value?.SetEditorMode('view', editorId.value);
+	}
+}
+
+function onLoadEditor() {
+	console.log('onLoadEditor2 =>', reqContent.value);
+	setEditorMode();
+	editor.value?.setBodyValue(reqContent.value, editorId.value);
+	editor.value?.setDirty(editorId.value);
+}
+
+function getEditorHtml() {
+	editor.value?.getHtmlContents(
+		{
+			type: 'body',
+			callback: function (param) {
+				if (param.strData?.length > 4000) {
+					message.showAlert({
+						message: t('MSG.VAL.247', [`${4000}`]),
+					});
+					// alert(`최대 ${4000}자까지 입력 가능합니다. 나머지는 제외됩니다`);
+					// 초과 부분 자르기
+				}
+				ctrtReqForm.value.reqCntn = param.strData?.substring(0, 3998);
+			},
+		},
+		editorId.value,
+	);
+}
+
+function getEditorText() {
+	return new Promise(resolve => {
+		editor.value?.GetHtmlContents(
+			{ type: 'text', callback: ({ strData }) => resolve(strData ?? '') },
+			editorId.value,
+		);
+	});
+}
+
+// 에디터에 요청내용 셋팅, editor 로드시점이 monunt시점보다 빠른 경우 발생
+watch(reqContent.value, val => {
+	console.log('watch-editor 1');
+	if (val) {
+		console.log('watch-editor 2');
+		editor.value?.setBodyValue(val, editorId.value);
+	}
+});
+
+/**
+ * 파일 이벤트
+ */
+const fileGrpNo = ref(null);
+const readFileList = ref([]);
+const readContractFileList = ref([]);
+const orgReadContractFileList = ref([]);
+// Add contract
+const fileContract = ref(null);
+const fileContractList = ref([]);
+// Add File
+const fileAdd = ref(null);
+const fileAddList = ref([]);
+// Del File
+const fileDelList = ref([]);
+
+// 파일 목록 조회
+const getLoadFileList = async () => {
+	fileGrpNo.value = ctrtReqForm.value.atchFileGrpNo;
+	readFileList.value = [];
+	readContractFileList.value = [];
+	orgReadContractFileList.value = [];
+	const loadFiles = async groupNo =>
+		groupNo ? fileUtils.getFileList({ fileGrpNo: groupNo }) : [];
+
+	await Promise.all([
+		(async () => {
+			try {
+				const result = await loadFiles(ctrtReqForm.value.atchFileGrpNo);
+				readFileList.value = result;
+			} catch (error) {
+				console.error('파일 목록 조회 실패:', error);
+				message.showAlert({
+					message: [t('MSG.ERR.172'), `: ${error.message}`],
+				});
+			}
+		})(),
+		(async () => {
+			try {
+				const result = await loadFiles(ctrtReqForm.value.ctrtFileGrpNo);
+				readContractFileList.value = result;
+				orgReadContractFileList.value = JSON.parse(JSON.stringify(result));
+			} catch (error) {
+				console.error('파일 목록 조회 실패:', error);
+				message.showAlert({
+					message: [t('MSG.ERR.172'), `: ${error.message}`],
+				});
+			}
+		})(),
+	]);
+	fileGrpNo.value = ctrtReqForm.value.ctrtFileGrpNo;
+};
+
+// 파일 다운로드
+const onFileSave = file => {
+	console.log('onFileSave', file);
+	if (!file?.fileGrpNo || !file?.fileSn) {
+		message.showAlert({
+			message: t('MSG.ERR.004'),
+		});
+		return;
+	}
+
+	try {
+		fileUtils.downloadFile({
+			fileGrpNo: file?.fileGrpNo,
+			fileSn: file?.fileSn,
+		});
+	} catch (error) {
+		console.error('파일 다운로드 실패:', error);
+		message.showAlert({
+			message: [t('MSG.ERR.039'), `: ${error.message}`],
+		});
+	}
+};
+
+// 파일 삭제
+const onFileDelete = (type, file, index) => {
+	console.log('onFileDelete - file', file);
+
+	if (file.fileGrpNo > 0 && file.fileSn > 0) {
+		// 1. rowStatus 'D'로 fileDelList 추가
+		const deletedFile = { ...file, rowStatus: 'D' };
+		fileDelList.value.push(deletedFile);
+	}
+	switch (type) {
+		case 'ADD':
+			if (file.fileSn > 0) {
+				readFileList.value.splice(index, 1);
+			} else {
+				fileAddList.value.splice(index, 1);
+				let uploaded = fileAdd.value
+					.getAll('file')
+					.filter(it => it.name !== `${file.fileNm}.${file.fextnNm}`);
+
+				fileAdd.value.delete('file');
+				uploaded.forEach(file => fileAdd.value.append('file', file));
+
+				// console.log('uploaded =>', uploaded);
+				// console.log('fileAdd.value.getAll 3=>', fileAdd.value.getAll('file'));
+			}
+
+			break;
+		case 'CONTRACT':
+			if (file.fileSn > 0) {
+				readContractFileList.value.splice(index, 1);
+			} else {
+				fileContractList.value.splice(index, 1);
+				let uploaded2 = fileContract.value
+					.getAll('file')
+					.filter(it => it.name !== `${file.fileNm}.${file.fextnNm}`);
+
+				fileContract.value.delete('file');
+				uploaded2.forEach(file => fileContract.value.append('file', file));
+			}
+			break;
+	}
+};
+
+/***************************
+ * Function
+ ***************************/
+
+// 법무팀 구성원 조회: 과거 응답자나 검토자 목록으로 현재 법무 담당자를 추정하지 않음
+const getLegalMemberList = async () => {
+	// 신규 요청에는 승인 진행 현황과 저장된 검토 이력이 없어 법무 구성원 조회 불필요
+	if (!ctrtReqForm.value.ctrtReqId) return;
+
+	try {
+		const res = await apiCall.get(
+			'LIC_API/lic/aprv/common/auth/searchAuthGrpUser',
+			{ authGrpCdList: [BL_LGL_RVWR_GRP], currentOnly: true },
+			{ loader: false },
+		);
+		legalMemberList.value = res.data.data ?? [];
+	} catch (error) {
+		// 담당자 조회 실패 시에도 계약 본문과 기존 승인 작업 조회 유지
+		legalMemberList.value = [];
+		console.error('법무팀 구성원 조회 실패:', error);
+	}
+};
+
+//Review(검토내용) 조회
+const getCommentList = async () => {
+	//Commnet 조회
+	const params = {
+		ctrtReqId: ctrtReqForm.value?.ctrtReqId,
+	};
+
+	if (!params.ctrtReqId) {
+		return;
+	}
+
+	await apiCall
+		.get('LIC_API/lic/ctrt/ctrtreq/searchComment', params, {
+			// loader: true,
+		})
+		.then(res => {
+			commentList.value = res.data.data;
+		});
+
+	const rvwRnd = ctrtReqForm.value?.rvwRnd;
+	const requestId = ctrtReqForm.value?.reqrId;
+	if (isApprover.value) {
+		isApproveReview.value = commentList.value.find(
+			item =>
+				isCurrentRequestResponse(ctrtReqForm.value, item) &&
+				item.rvwRnd === rvwRnd &&
+				item.rvwrId === g_userId &&
+				item.rervwNcsrYn === 'N',
+		)
+			? true
+			: false; //승인자 리뷰 여부
+	}
+
+	if (userRole.value === 'requester') {
+		isRequstReview.value = commentList.value.find(
+			item =>
+				isCurrentRequestResponse(ctrtReqForm.value, item) &&
+				item.rvwRnd === rvwRnd &&
+				item.rvwrId === g_userId &&
+				item.rervwNcsrYn === 'N',
+		)
+			? true
+			: false; //요청자 리뷰 여부
+	}
+
+	// 요청자 또는 어드민이 등록한 재검토필요여부 'N'인 건이 있는지
+	isMktApprovYn.value = commentList.value.find(
+		item =>
+			isCurrentRequestResponse(ctrtReqForm.value, item) &&
+			item.rvwRnd === rvwRnd &&
+			item.rervwNcsrYn === 'N' &&
+			(item.rvwrId === requestId || item.adminAuthYn === 'Y'),
+	)
+		? true
+		: false;
+
+	// 리뷰어이거나 진행상태가 Under Legal Review 인 경우
+	const isReviewerOrRequester =
+		(userRole.value === 'reviewer' && [2, 6].includes(userStatus.value)) ||
+		(userRole.value === 'requester' &&
+			(ctrtReqForm.value.rvwrYn === 'Y' || userStatus.value === 7));
+	const isReviewerStep =
+		isReviewerOrRequester && [2, 6, 7].includes(userStatus.value); // Under review(2), Approved with Comments(6), Under Legal Review(7)
+
+	// Liecensing의 경우 진행단계가 Approved with comments 일때 - 승인자가 검토(review)
+	// Marketing의 경우 진행단계가 Approved with comments 일때 - 요청자가 검토(review)
+	// 리뷰 완료 (ctrtReqForm.value.rvwCompltYn === 'Y')
+	const isApprovalStep =
+		(isLicensing.value &&
+			isApprover.value &&
+			[2, 6].includes(userStatus.value) &&
+			ctrtReqForm.value.rvwCompltYn === 'Y') ||
+		(!isLicensing.value &&
+			((userRole.value === 'requester' && userStatus.value === 6) ||
+				(isApprover.value && [2, 6].includes(userStatus.value))) &&
+			ctrtReqForm.value.rvwCompltYn === 'Y');
+
+	console.log({
+		ctrtTpCd: ctrtReqForm.value.ctrtTpCd,
+		notMkt: isLicensing.value,
+		isApprover: isApprover.value,
+		userStatus: userStatus.value,
+		isApproveReview: isApproveReview.value,
+		isEdit: isEdit.value,
+	});
+
+	canShow.value =
+		(isReviewerStep || isApprovalStep) &&
+		(ctrtReqForm.value.aprvUserId === null ||
+			ctrtReqForm.value.aprvUserId === '');
+
+	console.log(
+		'canShow =>',
+		{
+			isReviewerOrRequester,
+			isReviewerStep,
+			isApprovalStep,
+		},
+		canShow.value,
+	);
+	isLoading.value = false;
+};
+
+//Reviewer(검토자) 대상자 조회
+const getReviewerList = async (ctrtReqId = ctrtReqForm.value.ctrtReqId) => {
+	const version = ++reviewerLoadVersion;
+	isReviewerLoading.value = true;
+	reviewerLoadError.value = false;
+	try {
+		const res = await apiCall.get(
+			'LIC_API/lic/ctrt/ctrtreq/searchReviewer',
+			{ ctrtReqId },
+			{ loader: false },
+		);
+		if (version !== reviewerLoadVersion) return;
+		reViewerList.value = (res.data.data || []).map(data => ({
+			...data,
+			label: data.USERNM || data.USERID,
+			value: data.USERID,
+		}));
+		selectViewerList.value = reViewerList.value.filter(
+			item => item.CHECKED === 'Y',
+		);
+		// 저장된 배정은 상세 조회에서 받고, 늦은 응답으로 현재 선택이나 편집 원본을 덮지 않음
+	} catch (error) {
+		if (version !== reviewerLoadVersion) return;
+		reviewerLoadError.value = true;
+		console.error('검토자 목록 조회 실패:', error);
+	} finally {
+		if (version === reviewerLoadVersion) isReviewerLoading.value = false;
+	}
+};
+
+// 계약요청 상세 조회
+const getDetailList = async ctrtReqId => {
+	console.log('getDetailList');
+	//file 목록 초기화
+	fileContractList.value = [];
+	fileAddList.value = [];
+	fileDelList.value = [];
+
+	try {
+		await apiCall
+			.get('LIC_API/lic/ctrt/ctrtreq/detail', {
+				ctrtReqId: ctrtReqId,
+				serchGb: hasAuth,
+			})
+			.then(res => {
+				if (res.data.data) {
+					ctrtReqForm.value = res.data.data;
+
+					const target = statusMap[ctrtReqForm.value.ctrtReqSttsCd];
+					// 만료 등 기본 승인 흐름 밖의 상태도 상세 화면에서 조회 가능
+					userStatus.value = target?.userStatus ?? -1;
+					initForm.value = cloneDeep(ctrtReqForm.value);
+
+					contractType.value = cmCds.CTRT_TP_CD.find(
+						item => item.value === ctrtReqForm.value.ctrtTpCd,
+					)?.rmrk1;
+
+					ctrtReqForm.value.ctrtTpGb = contractType.value;
+					ctrtTpList.value = CTRT_TP_CD.filter(
+						item => item.rmrk1 === contractType.value,
+					);
+				}
+			});
+		orgForm.value = cloneDeep(ctrtReqForm.value);
+
+		console.log('userStatus ==>', userStatus.value);
+		console.log('userRole.value ==>', userRole.value);
+	} finally {
+		if (mode.value !== REG) {
+			setMode();
+		}
+	}
+};
+
+//진행 상태 조회
+const getCtrtReqStatusCheck = async () => {
+	const parms = {
+		ctrtReqId: ctrtReqForm.value.ctrtReqId,
+		preCtrtReqSttsCd: ctrtReqForm.value.ctrtReqSttsCd,
+	};
+	const result = await apiCall.get(
+		'LIC_API/lic/ctrt/ctrtreq/searchSttcd',
+		parms,
+	);
+
+	const data = result?.data?.data;
+	console.log('getCtrtReqStatusCheck=>', data);
+
+	//진행단계 변경 여부
+	if (data === 0) {
+		message.showAlert({
+			message: t('MSG.CHCCTRT.025'),
+		});
+
+		userStatus.value = orgUserStatus.value;
+		userRole.value = orgUserRole.value;
+		return false;
+	}
+	return true;
+};
+
+// save 버튼
+const onClickSave = async () => {
+	console.log('onClickSave');
+	if ((await onPreSave()) === false) {
+		return;
+	}
+	ctrtReqForm.value.saveGb = '0'; //save 버튼
+	onPopupSaved(); //저장
+};
+
+// check/Request 버튼
+const onClickCheck = () => {
+	console.log('onClickCheck');
+	openPopupRequest();
+};
+
+// 법무팀 Summit 버튼
+const onClickSubmit = () => {
+	console.log('onClickSubmit');
+
+	//Summit시 파일 등록 여부 체크
+	if (
+		hasLegalAuth &&
+		fileContractList.value.length === 0 &&
+		readContractFileList.value.length === 0
+	) {
+		message.showAlert({
+			message: t('MSG.UPLDFILE.003'),
+		});
+		return false;
+	}
+
+	// 파일 변경 여부 체크 => 파일명_파일사이즈_확장명
+	const getKey = file => `${file.fileNm}_${file.fileSz}_${file.fextnNm}`;
+
+	if (fileContractList.value.length === 0) {
+		if (ctrtReqForm.value.ctrtReqSttsCd === RESUBMISSION) {
+			message.showConfirm({
+				message: t('MSG.FILECHNG.003'), // 파일이 기존과 동일합니다. 그래도 제출하시겠습니까?
+				onConfirm: () => {
+					console.log('onConfirm');
+					cmntUserRole.value = userRole.value;
+					cmntUserStatus.value = userStatus.value;
+
+					// comments 팝업
+					openPopupComments();
+
+					return true;
+				},
+				onCancel: () => {
+					return false;
+				},
+			});
+		} else {
+			message.showAlert({
+				message: t('MSG.FILECHNG.001'), //파일이 변경되지 않았습니다. 파일을 변경하시기 바랍니다
+			});
+			return false;
+		}
+	} else {
+		const originSet = new Set(orgReadContractFileList.value.map(getKey));
+
+		// 추가한 파일이 조회된(기등록) 파일과 동일한지 체크
+		const isSameFile = fileContractList.value.filter(file =>
+			originSet.has(getKey(file)),
+		);
+
+		if (isSameFile.length > 0) {
+			message.showAlert({
+				message: t('MSG.FILECHNG.002'), //동일한 파일입니다. 파일을 변경하시기 바랍니다
+			});
+			return false;
+		}
+
+		cmntUserRole.value = userRole.value;
+		cmntUserStatus.value = userStatus.value;
+
+		// comments 팝업
+		openPopupComments();
+	}
+};
+
+// Review 버튼
+const onClickReview = () => {
+	console.log('onClickReview');
+	// Reviewer가 페이지 접근 후 [Review] 버튼 클릭 전 하단 값을 변경 해주어야 합니다.
+	cmntUserRole.value = 'reviewer';
+	cmntUserStatus.value = userStatus.value === 6 ? 6 : 2;
+
+	openPopupComments();
+};
+
+//Reject(반려) 버튼
+const onClickReject = () => {
+	console.log('onClickReject');
+
+	// Requester 페이지 접근 후 [Reject] 버튼 클릭 전 하단 값을 변경
+	cmntUserRole.value = 'requester';
+	cmntUserStatus.value = 3;
+
+	openPopupComments();
+};
+
+//Pending 버튼
+const onClickPending = () => {
+	console.log('onClickPending');
+
+	// Requester 페이지 접근 후 [Pending]  버튼 클릭 전 하단 값을 변경
+	cmntUserRole.value = 'requester';
+	cmntUserStatus.value = 1; //Resubmission required
+
+	openPopupComments();
+};
+
+//Confirm 버튼
+const onClickConfirm = () => {
+	console.log('onClickConfirm');
+
+	// Requester 페이지 접근 후 [Confirm]  버튼 클릭 전 하단 값을 변경
+	cmntUserRole.value = 'approver';
+	cmntUserStatus.value = 5; //Confirmed
+
+	openPopupComments();
+};
+
+// 승인 버튼
+// const onClickApproval = () => {
+// 	console.log('onClickApproval');
+// 	// Reviewer가 페이지 접근 후 [Review] 버튼 클릭 전 하단 값을 변경 해주어야 합니다.
+// 	userRole.value = 'approver';
+// 	userStatus.value = 4;
+
+// 	openPopupComments();
+// };
+
+// EDIT 버튼 - 편집화면으로 변경
+const onClickEdit = async () => {
+	console.log('onClickEdit');
+
+	//진행 상태 체크
+	if (!(await getCtrtReqStatusCheck())) {
+		return;
+	}
+
+	orgForm.value = cloneDeep(ctrtReqForm.value);
+
+	isEdit.value = true;
+	userRole.value = 'default';
+
+	//요청자이면서 승인자인경우
+	if (isApprover.value) {
+		isApprover.value = false;
+	}
+
+	setEditorMode();
+};
+
+// 초기화 또는 원복
+const resetForm = () => {
+	if (mode.value === REG || [0, 1].includes(userStatus.value)) {
+		//register
+		ctrtReqForm.value = cloneDeep(initForm.value);
+		fileContractList.value = [];
+		fileAddList.value = [];
+		fileDelList.value = [];
+		editor.value?.setBodyValue('', editorId.value);
+		goMenu();
+	} else {
+		//edit
+		ctrtReqForm.value = cloneDeep(orgForm.value);
+		initForm.value = cloneDeep(orgForm.value);
+		fileContractList.value = [];
+		fileAddList.value = [];
+		fileDelList.value = [];
+		editor.value?.setBodyValue(reqContent.value, editorId.value);
+		isEdit.value = false;
+		userRole.value = 'requester';
+		userStatus.value = orgUserStatus.value;
+		setEditorMode();
+	}
+};
+
+// EDIT 버튼 - 편집화면으로 변경
+const onClickCancel = () => {
+	console.log('onClickCancel');
+
+	if (
+		!isEqual(ctrtReqForm.value, orgForm.value) ||
+		fileContractList.value?.length > 0 ||
+		fileAddList.value?.length > 0 ||
+		fileDelList.value?.length > 0 ||
+		editor?.value?.IsDirty(editorId.value)
+	) {
+		console.log('여기1');
+		message.showConfirm({
+			message: t('MSG.COM.014'), //'You have entered it. Are you sure you want to cancel?',
+			onConfirm: () => {
+				console.log('onConfirm');
+				// 초기화 또는 원복
+				resetForm();
+			},
+			onCancel: () => {
+				console.log('onCancel');
+			},
+		});
+	} else {
+		console.log('여기2');
+		if (mode.value === REG || [0, 1].includes(userStatus.value)) {
+			goMenu();
+		} else {
+			isEdit.value = false;
+			userRole.value = 'requester';
+			userStatus.value = orgUserStatus.value;
+
+			setEditorMode();
+		}
+	}
+};
+// 승인된 계약 요청 재기안
+const onClickRedraft = () => {
+	if (isLoading.value || isRedrafting.value || !canRedraft.value) return;
+	isRedrafting.value = true;
+	message.showConfirm({
+		message: t('MSG.CHCCTRT.028'),
+		onCancel: () => {
+			isRedrafting.value = false;
+		},
+		onConfirm: async () => {
+			const sourceId = ctrtReqForm.value.ctrtReqId;
+			try {
+				const response = await apiCall.post(
+					'LIC_API/lic/ctrt/ctrtreq/redraft',
+					{ ctrtReqId: sourceId },
+					{ loader: true },
+				);
+				const redraftedId = response.data.data.redraftedCtrtReqId;
+				setRefreshInfo(REGISTER_MENU_ID, { ctrtReqId: redraftedId });
+				// 동일 상세 화면에서 신규 요청으로 이동하고 현재 URL과 상태도 갱신
+				await router.replace({
+					path: route.path,
+					hash: route.hash,
+					query: { ...route.query, ctrtReqId: redraftedId },
+					state: {
+						data: {
+							ctrtReqId: redraftedId,
+							serchGb: hasAuth,
+							isNewTab: isNewTab.value,
+						},
+					},
+				});
+				isLoading.value = true;
+				isInitializingRequest.value = true;
+				void getReviewerList(redraftedId);
+				await getDetailList(redraftedId);
+				await Promise.all([
+					getLegalMemberList(),
+					getCommentList(),
+					getLoadFileList(),
+				]);
+				orgUserRole.value = userRole.value;
+				orgUserStatus.value = userStatus.value;
+				initForm.value = cloneDeep(ctrtReqForm.value);
+			} finally {
+				isLoading.value = false;
+				isInitializingRequest.value = false;
+				isRedrafting.value = false;
+			}
+		},
+	});
+};
+
+// 목록으로 이동
+const onClickMoveList = () => {
+	console.log('onClickMoveList');
+	if (
+		!isEqual(ctrtReqForm.value, orgForm.value) ||
+		fileContractList.value?.length > 0 ||
+		fileAddList.value?.length > 0 ||
+		fileDelList.value?.length > 0 ||
+		editor?.value?.IsDirty(editorId.value)
+	) {
+		message.showConfirm({
+			message: t('MSG.COM.002'), // 수정 중인 내용이 있습니다. 저장하지않고 계속하시겠습니까?
+			onConfirm: () => {
+				console.log('onConfirm');
+				// 목록 화면 open
+				goMenu();
+			},
+			onCancel: () => {
+				console.log('onCancel');
+			},
+		});
+	} else {
+		goMenu();
+	}
+};
+
+//계약구분에 따른 계약유형코드 셋팅
+const ctrtTpList = ref([]);
+const onSelectCtrtTpCd = type => {
+	ctrtTpList.value = CTRT_TP_CD.filter(item => item.rmrk1 === type);
+	ctrtReqForm.value.ctrtTpCd = null;
+};
+
+//계약 유형별 화면 셋팅
+const onSelectFormSetting = ctrtTpCd => {
+	// ctrtReqForm.value.licseCompCd = g_licseCompCd;
+	ctrtReqForm.value.ctrtAmt = null;
+	ctrtReqForm.value.licseCompNm = null;
+	ctrtReqForm.value.gbdgtCd = null;
+	ctrtReqForm.value.gbdgtCdList = [];
+	contractType.value = cmCds.CTRT_TP_CD.find(
+		item => item.value === ctrtTpCd,
+	)?.rmrk1;
+	if (contractType.value === 'Licensing') {
+		isLicensing.value = true;
+	} else {
+		isLicensing.value = false;
+	}
+
+	//Reviewer 셋팅
+	const selectViewerList = cmCds.REQ_CTRT_RVW_USER.filter(
+		item => item.rmrk1 === ctrtTpCd,
+	).map(item => {
+		return {
+			value: item.rmrk2, // userId
+			label: item.label,
+		};
+	});
+	ctrtReqForm.value.rvwrIds = selectViewerList?.map(item => item.value);
+};
+
+//GMIC code 조회
+const openPopupSearchGMIC = () => {
+	refPopupSearchGMIC.value?.open();
+};
+
+//선택된 GMIC code
+const onSelectGMIC = item => {
+	console.log('onSelectGMIC=>', item);
+	gbdgtCdList.value = Array.isArray(item) ? item : [item];
+
+	ctrtReqForm.value.gbdgtCd = gbdgtCdList.value
+		.map(v => `(${v.gbdgtCd})${v.gbdgtNm}`)
+		.join(',');
+
+	ctrtReqForm.value.gbdgtCdList = gbdgtCdList.value;
+};
+
+//원본 계약 조회
+const onContractSearch = () => {
+	console.log('onContractSearch');
+	openPopupSelect();
+};
+
+// (팝업) Select Original Contract
+const refPopupSelect = ref(null);
+const openPopupSelect = () => {
+	const params = {
+		ctrtTpCd: ctrtReqForm.value.ctrtTpCd,
+		licseCompCd: ctrtReqForm.value.licseCompCd,
+	};
+
+	if (refPopupSelect.value) {
+		refPopupSelect.value.openPopup(params);
+	}
+};
+
+// 팝업에서 전달된 데이터를 받는 함수
+const handleSelectOriginalContract = selectedContract => {
+	console.log('handleSelectOriginalContract', selectedContract);
+	ctrtReqForm.value.orgCtrtId = selectedContract.ctrtId;
+	ctrtReqForm.value.orgCtrtNm = selectedContract.ctrtNm;
+};
+
+const handleSaveComment = async commentCntn => {
+	console.log('handleSaveComment', commentCntn);
+
+	// 목록화면 갱신 설정
+	const ctrtReqId = ctrtReqForm.value.ctrtReqId;
+	setRefreshInfo(REGISTER_MENU_ID, { ctrtReqId });
+
+	// 목록 화면 open
+	goMenu();
+};
+
+const fnClose = CloseGb => {
+	console.log('Close Popup');
+
+	if (CloseGb === 'cancelClose') {
+		userStatus.value = orgUserStatus.value;
+		userRole.value = orgUserRole.value;
+	} else {
+		userStatus.value = cmntUserStatus.value;
+		userRole.value = cmntUserRole.value;
+	}
+};
+
+// (팝업) Contract comments
+const refPopupComments = ref(null);
+const openPopupComments = async () => {
+	//진행 상태 체크
+	if (!(await getCtrtReqStatusCheck())) {
+		console.log('openPopupComments getCtrtReqStatusCheck');
+		return;
+	}
+
+	if (refPopupComments.value) {
+		refPopupComments.value.openPopup(ctrtReqForm.value);
+	}
+};
+
+/**
+ * (팝업) Request contract view
+ * Validation Check
+ */
+async function validateCheck() {
+	//진행 상태 체크
+	if (mode.value === REG) {
+		//등록일 경우 제외
+	} else {
+		if (!(await getCtrtReqStatusCheck())) {
+			return false;
+		}
+	}
+
+	if (isEdit.value === false) return true;
+
+	const formFields = refForm.value.getFields();
+	const targetFields = new Map();
+
+	//라이센싱인 경우 gbdgtCd 코드 필수입력 항목 체크 제외
+	const isMarketing = contractType.value === 'Marketing';
+
+	formFields.forEach((field, id) => {
+		if (isMarketing || id !== 'gbdgtCd') {
+			targetFields.set(id, field);
+		}
+	});
+
+	console.log('refForm.value.targetFields =>', targetFields);
+
+	if (!refForm.value.onValidate(targetFields)) return false;
+
+	if (
+		ctrtReqForm.value.licseCompCd == null &&
+		(ctrtReqForm.value.licseCompNm == null ||
+			ctrtReqForm.value.licseCompNm == '')
+	) {
+		message.showAlert({
+			message: t('MSG.VAL.228', [t('LBL.LICNM.002')]), // 'Please select the Licensee Company.',
+		});
+		return false;
+	}
+
+	//GMIC코드 입력시 예산잔액 체크
+	if (isMarketing) {
+		const bdgtAvalAmt = ctrtReqForm.value.gbdgtCdList?.reduce(
+			(sum, v) => sum + (Number(v.bdgtAvalAmt) || 0),
+			0,
+		);
+
+		console.log(
+			'refForm.value.targetFields =>',
+			ctrtReqForm.value.ctrtAmt,
+			bdgtAvalAmt,
+		);
+		if (ctrtReqForm.value.ctrtAmt > bdgtAvalAmt) {
+			message.showAlert({
+				message: t('MSG.GBDGTAMT.001'),
+			});
+			return false;
+		}
+	}
+
+	if (
+		ctrtReqForm.value.rvwrIds == null ||
+		ctrtReqForm.value?.rvwrIds?.length == 0
+	) {
+		message.showAlert({
+			message: t('MSG.RQCT.001'),
+		});
+		return false;
+	}
+
+	//요청내용 => NULL체크시
+	const text = await getEditorText();
+	// console.log('text=>', text);
+	if (commonUtils.gfn_isEmpty(text)) {
+		message.showAlert({
+			message: t('MSG.VAL.228', [t('LBL.CTRT.005')]), // LBL.CTRT.005
+		});
+		return false;
+	}
+	return true;
+}
+
+//저장전 체크
+async function onPreSave() {
+	if ((await validateCheck()) === false) return false;
+	getEditorHtml();
+	ctrtReqForm.value.fileContractList = [
+		...readContractFileList.value,
+		...fileContractList.value,
+	];
+	ctrtReqForm.value.fileAddList = [...readFileList.value, ...fileAddList.value];
+	ctrtReqForm.value.ctrtTpNm = cmCds.CTRT_TP_CD.find(
+		item => item.value === ctrtReqForm.value.ctrtTpCd,
+	)?.label;
+	ctrtReqForm.value.licseCompCdNm = licseCompList.value.find(
+		item => item.value === ctrtReqForm.value.licseCompCd,
+	)?.label;
+	ctrtReqForm.value.rvwList = commentList.value;
+
+	initForm.value = cloneDeep(ctrtReqForm.value);
+	return true;
+}
+
+// (팝업) Request contract view
+async function openPopupRequest() {
+	if ((await onPreSave()) === false) {
+		return;
+	}
+
+	ctrtReqForm.value.saveGb = '1'; //Check&Submit 버튼
+
+	if (refPopup.value) {
+		refPopup.value.openPopup();
+	}
+}
+
+// popup 저장 후 callback
+async function onPopupSaved() {
+	console.log('popup saved data:');
+
+	// 1. 저장 처리
+	const isSaved = await ctrtReqSave();
+	if (!isSaved) return;
+
+	// console.log('popup=>', refPopup.value?.fnClose); // 함수 존재 여부
+
+	// 2. popup 닫기
+	await refPopup.value?.fnClose?.();
+	await nextTick(); // DOM 정리
+
+	// 목록화면 갱신 설정
+	const ctrtReqId = ctrtReqForm.value.ctrtReqId;
+	setRefreshInfo(REGISTER_MENU_ID, { ctrtReqId });
+
+	// 3. 메뉴 이동
+	goMenu();
+}
+
+// 파일 삭제
+const fileDelete = async (file, fileList) => {
+	console.log('fileDelete fileList.value:', fileList.value);
+	try {
+		// fileUtils.uploadFiles 사용 (다건 업로드)
+		const result = await fileUtils.uploadFiles({
+			files: file || new FormData(),
+			fileInfoList: fileList.value.map(fileInfo => ({
+				fileNm: fileInfo.fileNm,
+				fextnNm: fileInfo.fextnNm,
+				fileSz: fileInfo.fileSz,
+				fileGrpNo: fileInfo.fileGrpNo,
+				fileSn: fileInfo.fileSn,
+				rowStatus: fileInfo.rowStatus,
+			})),
+		});
+
+		// fileUploadResult.value = result;
+		console.log('fileDelete result:', result);
+
+		// 업로드 후 업로드 데이터 초기화
+		// fileList.value = [];
+	} catch (error) {
+		console.error('파일 삭제 실패:', error);
+		message.showAlert({
+			message: [t('MSG.ERR.038'), `: ${error.message}`],
+		});
+	}
+};
+
+// 파일 업로드
+const fileUpload = async (file, fileList, fileGrpNo) => {
+	if (file.value === null || file.value.get('file').length === 0) {
+		return;
+	}
+	try {
+		const uploadFile = file.value.getAll('file');
+		if (!uploadFile) {
+			return;
+		}
+
+		// fileUtils.uploadFiles 사용 (다건 업로드)
+		const result = await fileUtils.uploadFiles({
+			files: uploadFile,
+			fileInfoList: fileList.value.map(fileInfo => ({
+				fileNm: fileInfo.fileNm,
+				fextnNm: fileInfo.fextnNm,
+				fileSz: fileInfo.fileSz,
+				// fileGrpNo: fileInfo.fileGrpNo || null,
+				fileGrpNo: fileGrpNo.value || null,
+				rowStatus: fileInfo.rowStatus || 'I',
+			})),
+		});
+
+		console.log('fileAddList result:', result);
+		// fileGrpNo 최신화
+		fileGrpNo.value = result[0].fileGrpNo;
+		// 업로드 후 업로드 데이터 초기화
+		file.value.value = null;
+		file.value.delete('file');
+		fileList.value = [];
+		console.log('fileAddList fileGrpNo.value:', fileGrpNo.value);
+	} catch (error) {
+		console.error('파일 업로드 실패:', error);
+		message.showAlert({
+			message: `파일 업로드 실패: ${error.message}`,
+		});
+	}
+};
+
+// 계약요청 저장
+async function ctrtReqSave() {
+	if (commonUtils.gfn_isNotEmpty(ctrtReqForm.value.atchFileGrpNo)) {
+		fileGrpNo.value = ctrtReqForm.value.atchFileGrpNo;
+	}
+
+	return new Promise(resolve => {
+		message.showConfirm({
+			message: t('MSG.SAVE.001'),
+			onConfirm: async () => {
+				//Upload
+				if (fileAddList.value.length > 0) {
+					await fileUpload(fileAdd, fileAddList, fileGrpNo);
+				}
+				//Delete
+				if (fileDelList.value.length > 0) {
+					await fileDelete(fileAdd, fileDelList);
+				}
+				ctrtReqForm.value.atchFileGrpNo = fileGrpNo.value;
+
+				const params = { ...ctrtReqForm.value };
+
+				try {
+					await apiCall.post('LIC_API/lic/ctrt/ctrtreq/save', params, {
+						loader: true,
+					});
+
+					message.showAlert({
+						message: t('MSG.SUC.003'),
+						onConfirm: () => {
+							resolve(true);
+						},
+					});
+				} catch (e) {
+					resolve(false);
+				}
+			},
+			onCancel: () => {
+				resolve(false);
+			},
+		});
+	});
+}
+
+// 목록화면으로 이동
+const goMenu = async () => {
+	router.go(-1);
+};
+
+// 화면 모드 세팅
+const isCmntViserble = ref(false);
+const setMode = () => {
+	const sttsCd = ctrtReqForm.value.ctrtReqSttsCd;
+	reqContent.value = ctrtReqForm.value.reqCntn;
+
+	//요청자 본인여부, Admin 권한이 있는 경우 요청자와 동일한 권한 부여
+	const isRequester = g_userId === ctrtReqForm.value.reqrId || hasAdminAuth;
+	const isLegalDept = hasLegalAuth; //법무팀 여부
+	const isReviewer = ctrtReqForm.value.rvwrYn === 'Y'; //검토자여부
+	// const isUnderReview = sttsCd === REVIEW; //Under review(S02) 상태
+	const isDraft = sttsCd === DRAFT;
+	//제출여부 - req_dttm(요청일시)은 Check&Submit 시에만 기록됨 (sbmsYn = req_dttm 기록 여부)
+	const isSubmitted = ctrtReqForm.value.sbmsYn === 'Y';
+	const isUnderReview = [LEGAL_REVIEW, REVIEW, APPROVED_COMMENT].includes(
+		sttsCd,
+	)
+		? true
+		: false; //Under review(S02), Approved with Comments(S04), Under Legal Review(S08) 상태
+	const isResubmissionRequired = sttsCd === RESUBMISSION; //Resubmission required(S01) 상태
+	const isApprovable = ctrtReqForm.value.approvYn === 'Y'; //승인가능여부
+	isApprover.value = cmCds.CTRT_TP_CD.find(
+		cd => cd.dtlCd === ctrtReqForm.value.ctrtTpCd && cd.rmrk3 === g_userId,
+	)
+		? true
+		: false; //승인자 여부
+
+	isLicensing.value = cmCds.CTRT_TP_CD.find(
+		cd => cd.dtlCd === ctrtReqForm.value.ctrtTpCd && cd.rmrk1 === 'Licensing',
+	)
+		? true
+		: false; //라이센시 여부
+
+	let nextRole = 'default';
+
+	console.log(
+		'setMode =>',
+		{
+			isRequester,
+			isLegalDept,
+			isReviewer,
+			isUnderReview,
+			isApprovable,
+		},
+		isApprover.value,
+	);
+
+	const viewStatuses = [REJECTED, APPROVED];
+
+	//로그인한 사람과 요청자가 다를경우 조회모드로 변경
+	if (!isRequester) {
+		nextRole = 'view';
+	}
+
+	if (isUnderReview && isReviewer) {
+		nextRole = isRequester ? 'requester' : 'reviewer';
+	} else if (isLegalDept) {
+		// nextRole = isRequester && isUnderReview ? 'requester' : 'legal';
+		if (isRequester && isUnderReview) {
+			nextRole = 'requester';
+		} else if (isUnderReview) {
+			nextRole = 'view';
+		} else {
+			nextRole = 'legal';
+		}
+	} else if (isRequester && (isResubmissionRequired || isUnderReview)) {
+		nextRole = 'requester';
+	}
+	// 승인 완료·반려 및 기본 흐름에 없는 상태는 조회 모드로 표시
+	if (viewStatuses.includes(sttsCd) || !statusMap[sttsCd]) {
+		nextRole = 'view';
+	}
+	if (isRequester && isReviewer && isUnderReview && isApprovable) {
+		nextRole = 'requester';
+	}
+
+	//Draft 상태이고 승인자인 경우 조회 모드
+	if (isDraft && isApprover.value) nextRole = 'view';
+	//승인가능하고 승인자인 경우 --(userStatus.value === 6 진행단계가 S04(APPROVED_COMMENT)
+	if (isApprovable && isApprover.value) nextRole = 'approver';
+	//이미 Check&Submit된 Draft 건은 요청자도 조회 모드 (재저장/재제출 방지)
+	if (isDraft && isSubmitted && nextRole === 'default') nextRole = 'view';
+	// 미제출 Draft는 법무·승인자 역할보다 요청자 편집 권한 우선
+	if (isDraft && !isSubmitted && isRequester) {
+		nextRole = 'default';
+		isApprover.value = false;
+	}
+
+	role.value = nextRole;
+	userRole.value = nextRole;
+	mode.value = EDIT;
+
+	// 편집 가능 여부 판단
+	isEdit.value =
+		userRole.value === 'default' &&
+		userStatus.value <= 2 &&
+		mode.value === EDIT;
+
+	// 계약에 대한 검토시 구분코드 제어를 위한 변수(리뷰완료 and 진행상태가 Approved with comments, requester and 진행상태가 Under Legal Review)
+	isCmntViserble.value =
+		(ctrtReqForm.value.rvwCompltYn === 'Y' &&
+			[2, 6].includes(userStatus.value)) ||
+		(userRole.value === 'requester' && userStatus.value === 7);
+
+	console.log(
+		'userRole.value =>',
+		userRole.value,
+		userStatus.value,
+		mode.value,
+		isEdit.value,
+	);
+
+	//Editor Mode
+	setEditorMode();
+};
+
+/**********************************
+ * Life Cycle
+ **********************************/
+onMounted(async () => {});
+
+onBeforeMount(async () => {
+	try {
+		isLoading.value = true;
+		isInitializingRequest.value = true;
+
+		// 1. routeParam 처리
+		const routeParam = commonUtils.gfn_getRouteParam();
+		// 선택 후보는 페이지 초기화와 독립적으로 조회하며 버튼의 로딩 상태를 변경하지 않음
+		void getReviewerList(
+			routeParam?.ctrtReqId || route.query?.ctrtReqId || null,
+		);
+		console.log('routeParam =>', routeParam);
+		// 새탭으로 화면 오픈했는지 여부
+		isNewTab.value =
+			routeParam?.isNewTab ?? route.query?.isNewTab === 'true' ?? false;
+		reqContent.value = routeParam?.reqCntn;
+
+		role.value = routeParam?.role;
+		mode.value = routeParam?.mode;
+
+		userRole.value = role.value;
+		const hasAuth = routeParam?.serchGb?.[0];
+
+		// 2. 편집 가능 여부 판단
+		isEdit.value =
+			commonUtils.gfn_isNotEmpty(role.value) &&
+			role.value === 'default' &&
+			userStatus.value <= 2 &&
+			(mode.value === REG || mode.value === EDIT);
+
+		// 3. 라이선시 회사 조회
+		const licseRes = await apiCall.get('LIC_API/lic/ctrt/ctrtreq/searchComp', {
+			brndCd: g_brndCd,
+			serchGb: hasAuth,
+		});
+		licseCompList.value = [
+			...licseCompList.value,
+			...licseRes.data.data.map(item => ({
+				label: item.licseCompNm,
+				value: item.licseCompCd,
+			})),
+		];
+
+		// 4. 상세조회
+		if (routeParam?.ctrtReqId) {
+			await getDetailList(routeParam.ctrtReqId);
+		} else if (route.query?.ctrtReqId) {
+			await getDetailList(route.query.ctrtReqId);
+		} else {
+			if (isLicse) {
+				ctrtReqForm.value.licseCompCd = g_licseCompCd;
+			}
+		}
+
+		// 신규 등록인 경우 Cancel 버튼 / check&submit버튼 노출
+		// 신규 등록이 아닌 경우 Edit버튼 노출
+		// if (
+		// 	mode.value !== REG &&
+		// 	userStatus.value === 0 &&
+		// 	userRole.value === 'default'
+		// ) {
+		// 	userRole.value = 'viewer';
+		// }
+
+		orgUserRole.value = userRole.value;
+		orgUserStatus.value = userStatus.value;
+
+		// 5. 검토자, 법무팀 구성원, 검토 내용 및 업로드된 파일 조회
+		await Promise.all([
+			getLegalMemberList(),
+			getCommentList(),
+			getLoadFileList(),
+		]);
+
+		// 6. 초기 폼 세팅
+		initForm.value = cloneDeep(ctrtReqForm.value);
+	} catch (error) {
+		console.error('초기화 에러:', error);
+	} finally {
+		isLoading.value = false;
+		isInitializingRequest.value = false;
+	}
+});
+</script>
+
+<style lang="scss" scoped>
+.leftArea,
+.menu-container,
+.menu-name {
+	min-width: 0; // flex 자식이 내용 크기 이하로 줄어들 수 있게
+}
+.menu-name > .menu-title-wrap {
+	flex: 1 1 auto;
+	min-width: 0;
+	justify-content: flex-start; // tooltip-wrapper 기본값(center) 해제
+}
+.menu-name .menu-title {
+	font-size: 2.3rem;
+	font-weight: 700;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.bar {
+	width: 1px;
+	height: 2.8rem;
+	margin: 0 1.2rem;
+	display: inline-block;
+	background-color: var(--gray-color);
+	vertical-align: bottom;
+	align-self: stretch;
+}
+
+:deep(button.button-text) {
+	font-size: 1.3rem;
+	color: var(--black-color);
+	text-decoration: underline;
+}
+
+.sideRight {
+	min-height: calc(100vh - (var(--header-height) + var(--footer-height)));
+
+	.leftArea {
+		max-width: calc(100% - 32.7rem);
+		display: flex;
+		flex-direction: column;
+
+		.editor-layout {
+			width: 100%;
+			min-height: 30rem;
+			margin-bottom: 3.2rem;
+			height: auto;
+			flex: 1 1 auto;
+
+			> * {
+				width: 100%;
+				height: 100%;
+
+				> * {
+					width: 100%;
+					height: 100%;
+				}
+			}
+		}
+	}
+
+	.rightArea {
+		padding: 1.6rem;
+		position: sticky;
+		top: var(--header-height);
+		right: 0;
+
+		.list-files {
+			padding: 0.8rem;
+			max-height: 12rem;
+			overflow-y: scroll;
+			border: 1px solid var(--gray-color);
+			background-color: var(--disabled-bg-color);
+			border-radius: var(--border-radius);
+			&::-webkit-scrollbar-thumb {
+				border-color: var(--disabled-bg-color);
+			}
+
+			> li {
+				display: flex;
+				word-break: break-all;
+				justify-content: space-between;
+				align-items: top;
+				gap: 0.8rem;
+
+				&:not(:first-child) {
+					margin-top: 1rem;
+				}
+
+				.name {
+					font-size: 1.3rem;
+					color: var(--disabled-text-color);
+					flex: 1;
+				}
+
+				.button {
+					display: flex;
+					gap: 0.4rem;
+
+					:deep(.iconOnly) {
+						width: 1.6rem;
+						min-width: auto;
+						height: 1.6rem;
+					}
+				}
+			}
+		}
+
+		.btn-upload {
+			width: auto;
+		}
+
+		.badge-area {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 0.4rem;
+		}
+	}
+}
+</style>
+
+<style lang="scss">
+/* BTooltip 팝업은 body로 teleport되어 scoped 스타일이 닿지 않음.
+   useDropdown이 부모 폭을 min-width로 인라인 주입하므로 !important로 해제 */
+.tooltip-content.menu-title-tooltip {
+	min-width: 0 !important;
+}
+</style>
+
 
