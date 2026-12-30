@@ -2001,3 +2001,6248 @@ Report Designer 로 열기
            미리보기 => 수정한 내용 미리보기 가능
 데이터 메뉴 => 데이터베이스 접속, 쿼리정의 -> 서브쿼리(1) : 라벨 추가
                                               서브쿼리(2) : sql 편집
+
+---------------------------------------------------------------------------------------------------------------------------
+두 날짜 date1과 date2의 차이를 나타내는 Period는 between()으로 얻을 수 있습니다.
+
+LocalDate date1 = LocalDate.of(2014, 1, 1);
+LocalDate date2 = LocalDate.of(2015, 12, 31);
+
+Period pe = Period.between(date1, date2);
+
+System.out.println("date1=" + date1);
+System.out.println("date2=" + date2);
+System.out.println("pe=" + pe); // P1Y11M30D : 1년 11월 30일 차이
+
+System.out.println("YEAR=" + pe.getYears());   // YEAR= 1
+System.out.println("MONTH=" + pe.getMonths()); // MONTH= 11
+System.out.println("DAY=" + pe.getDays());     // DAY= 30
+
+다음은 두 시간 time1과 time2간의 차이를 나타내는 Duration은 between()으로 얻을 수 있습니다.
+단, Duration 클래스는 getHours(), getMinutes()과 같은 메서드가 없습니다. Duration 클래스의 시간단위는 초(seconds)와 나노초(nanos)밖에 없습니다.
+
+LocalTime time1 = LocalTime.of(0, 0, 0);
+LocalTime time2 = LocalTime.of(12, 23, 56); // 12시간 23분 56초
+
+Duration du = Duration.between(time1, time2);
+
+System.out.println("time1=" + time1);
+System.out.println("time2=" + time2);
+System.out.println("du=" + du); // PT12H23M56S : 12시간 23분 56초 차이
+
+
+Period와 Duration 클래스의 단위 확인
+
+// Period와 Duration 단위 확인
+System.out.println("Period Unit   : " + pe.getUnits()); // [Years, Months, Days]
+System.out.println("Duration Unit : " + du.getUnits()); // [Seconds, Nanos]
+
+
+Duration 클래스의 시간 계산
+
+Duration 클래스는 시간 단위가 초(seconds)/나노초(nano) 밖에 없기 때문에 시간을 다음과 같이 계산할 수 있습니다.
+
+// Duration.getSeconds(), Duration.getNano()를 활용한 시/분/초/나노초 계산
+long hour = du.getSeconds() / 3600;
+long min  = (du.getSeconds() - hour*3600) / 60;
+long sec  = (du.getSeconds() - hour*3600 - min*60) % 60;
+int nano  = du.getNano();
+System.out.printf("%02d:%02d:%02d.000%d\n", hour, min, sec, nano); // 12:23:56.0000
+위와 같은 방법을 개선하여 다음과 같이 Duration을 LocalTime으로 변환한 다음에 LocalTime이 가지고 있는 get 메서드들을 사용할 수 있습니다.
+
+LocalTime tmpTime = LocalTime.of(0, 0).plusSeconds(du.getSeconds());
+
+System.out.println("HOUR=" + tmpTime.getHour());
+System.out.println("MINUTE=" + tmpTime.getMinute());
+System.out.println("SECOND=" + tmpTime.getSecond());
+System.out.println("NANO=" + tmpTime.getNano());
+
+==================================================================================================================================================
+SET DATEFIRST 1; //일주일의 시작을 월요일(1) 부터로 셋팅
+SELECT DATEPART(WEEK, #{frDay}) as frWk  ;
+
+날짜 요일 구하기
+SELECT DATEPART(WEEKDAY, GETDATE()) AS [weekday]
+
+요일을 한글로 반환받고 싶으면 DATENAME 함수를 사용하면 된다.
+SELECT DATENAME(WEEKDAY, GETDATE()) AS [weekday1] --한글 요일 구하기
+     , DATEPART(WEEKDAY, GETDATE()) AS [weekday2] --숫자 요일 구하기
+
+년, 월, 일 추출하기
+SELECT DATEPART(YEAR, GETDATE())  AS [year]
+     , DATEPART(MONTH, GETDATE()) AS [month]
+     , DATEPART(DAY, GETDATE())   AS [day]
+
+주 추출하기
+SELECT DATEPART(WEEK, '2025-07-01') as frWk ;
+SELECT DATEPART(WEEK, '2025-07-31') as toWk ;
+
+get(Calendar.WEEK_OF_MONTH)); // Calendar.DATE와 Calendar.DAY_OF_MONTH는 같다.
+=====================================================================================================================================================
+
+//삭제된 항목 목록에 추가
+	deleteList.value.push(
+		...fieldList.value
+			.filter(now => now.fieldId === id)
+			.map(now => ({ ...now, statusVal: 'D' })),
+	);
+
+//체크된 애들만 담기
+const saveReviewer = () => {
+  const selected = reviewerList.value
+    .filter(item => item.checked)
+    .map(item => item.userId);
+
+  console.log('선택된 Reviewer 목록:', selected);
+
+  apiCall.post('/ctrt/reviewer/save', {
+    ctrtReqId: ctrtReqForm.value.ctrtReqId,
+    rvwrIds: selected
+  });
+};
+
+
+// 기 선택된 Reviewer 삭제
+const onDelete = deleteLabel => {
+	const index = selectViewerList.value.findIndex(
+		f => f.USERID === deleteLabel.USERID,
+	);
+	if (index !== -1) {
+		selectViewerList.value.splice(index, 1);
+	}
+};
+=========================================================================================================================================================
+
+window.RAONKEDITOR.removeEditor(editorId); 와
+		window.RAONKEDITOR.destroy(editorId, true); 의 차이
+
+filter()의 반환값은 배열(Array) 입니다.
+const ctrtData = aprovContractList.value.filter(item => item.ctrtId === data);
+ctrtForm.value.ctrtGrpId = ctrtData[0].ctrtGrpId;
+ctrtForm.value.uprCtrtId = ctrtData[0].ctrtId;
+ctrtForm.value.ctrtVerVal = ctrtData[0].ctrtVerVal;
+
+조건에 맞는 단일 데이터라면 find()가 맞습니다.
+const ctrtData = aprovContractList.value.find(item => item.ctrtId === data);
+ctrtForm.value.ctrtId = null;
+	ctrtForm.value.ctrtGrpId = ctrtData.ctrtGrpId;
+	ctrtForm.value.uprCtrtId = ctrtData.ctrtId;
+	ctrtForm.value.ctrtVerVal = ctrtData.ctrtVerVal;
+
+=========================================================================================================================================================
+
+
+netstat -ano | findstr :12280
+TCP    0.0.0.0:12280    0.0.0.0:0    LISTENING    3456
+taskkill /PID 3456 /F
+
+taskkill /PID 3456 /F
+
+ TCP    0.0.0.0:12280          0.0.0.0:0              LISTENING       10596
+  TCP    [::]:12280             [::]:0                 LISTENING       10596
+========================================================================================================================================================
+const recipientIds = ref(null);
+const orgRecipientSet = new Set();
+const isRecipientLoaded = ref(false);
+
+const isDisabled = computed(() => {
+	return commonUtils.gfn_isEmpty(licseUsers.value) || !isRecipientLoaded.value;
+});
+
+// Save changes 버튼 핸들러
+function onSave() {
+	// 변경사항이 있는지 확인할 것!!!
+	const newRecipientSet = new Set(recipientIds.value ?? []);
+	const insList = [...newRecipientSet].filter(it => !orgRecipientSet.has(it));
+	const delList = [...orgRecipientSet].filter(it => !newRecipientSet.has(it));
+
+	// 실제로 변경이 있는 경우에만 저장한다.
+	if (insList.length < 1 && delList.length < 1) {
+		message.showAlert({
+			message: t('MSG.VAL.201'), // No changes found.
+		});
+	} else {
+		saveItemMntrgList(insList, delList);
+	}
+}
+
+function reset() {
+	licseUsers.value = [];
+	recipientIds.value = null;
+	isRecipientLoaded.value = false;
+	orgRecipientSet.clear();
+}
+
+// 아이템 모니터링 사용자 목록을 저장한다.
+function saveItemMntrgList(insList, delList) {
+	apiCall
+		.post('LIC_API/lic/aprv/common/mntrg/save', {
+			aprvReqItemId: props.aprvReqItemId,
+			//TODO - 세션 값으로부터 세팅하도록 변경해야 함!!!
+			brndUserSeCd: '02', // Licensee
+			insRcvUserList: insList,
+			delRcvUserList: delList,
+		})
+		.then(() => {
+			message.showAlert({
+				message: t('MSG.SUC.003'), // Saved
+				onConfirm: () => {
+					closePopup();
+				},
+			});
+		});
+}
+
+
+// 아이템 모니터링 사용자 목록을 조회한다.
+function getItemMntrgList() {
+	apiCall
+		.get('LIC_API/lic/aprv/common/mntrg/search', {
+			aprvReqItemId: props.aprvReqItemId,
+			brndUserSeCd: '02', // Licensee
+		})
+		.then(res => {
+			recipientIds.value = res.data.data?.map(it => it.rcvUserId);
+			recipientIds.value?.forEach(it => orgRecipientSet.add(it));
+			isRecipientLoaded.value = true;
+		});
+}
+===========================================================================================================================
+C:\Users\User\vsCodeProjects\LUX\brand-lic-web\src\views\rylty\invc\BLInvc.vue
+import { STATUS_BADGES } from '@/utils/constStatus';
+
+{
+		headerText: t('LBL.STATUS.001'), // Status
+		dataField: 'ryltyInvcSttsCd',
+		align: 'left',
+		renderer: {
+			type: 'Dropdown',
+			list: OBLG_STTS_CD,
+			keyField: 'dtlCd',
+			valueField: 'dtlCdNm',
+		},
+		styleFunction: function (rowIndex, columnIndex, value) {
+			return STATUS_BADGES[value].status;
+		},
+	},
+
+C:\Users\User\vsCodeProjects\LUX\brand-lic-web\src\views\rylty\invc\BLInvcDtl.vue
+<template #info>
+					<BBadge
+						:icon="STATUS_BADGES[invcForm.ryltyInvcSttsCd]?.icon"
+						:variant="STATUS_BADGES[invcForm.ryltyInvcSttsCd]?.variant"
+					>
+						{{ invcSttsNm }}
+					</BBadge>
+				</template>
+
+C:\Users\User\vsCodeProjects\LUX\brand-lic-web\src\views\rylty\report\BLEditRyltyRpt.vue
+
+<BLReportRawDataPop
+		ref="refRawPop"
+		:txn-tp="TXN_TP_CD"
+		:crncy-cd="CRNCY_CD"
+		:contract="reportData"
+		:territories="reportData?.terrList"
+		:channels="reportData?.chnlList"
+		:products="reportData?.prdList"
+		:properties="reportData?.prptyList"
+		:royalty-types="reportData?.ryltyList"
+		@save="onSaveRawData"
+	/>
+
+/*********************************
+ * Add Report Data (for Manual)
+ *********************************/
+const refRawPop = ref(null);
+
+const openAddRawDataPopup = (rawData, rowIndex) => {
+	if (refRawPop.value) {
+		refRawPop.value.open({ data: rawData, index: rowIndex });
+	}
+};
+
+const onSaveRawData = async ({ data, index }) => {
+	if (!commonUtils.gfn_isEmpty(data) && !data?._$uid) {
+		// _$uid가 없는 경우 새로운 행 추가
+		let fields = {
+			ryltyRptId: reportData.value.ryltyRptId,
+			ryltyDtlId:
+				reportData.value.ryltyRptId.replace(/0/g, '') +
+				String(refReportGrid.value.getGridData().length + 1).padStart(8, '0'),
+		};
+
+		if (
+			commonUtils.gfn_isEmpty(data?.rptPerCd) ||
+			commonUtils.gfn_isEmpty(data?.rptYr)
+		) {
+			fields = {
+				rptYr: reportData.value.rptYr,
+				rptPerCd: reportData.value.rptPerCd,
+			};
+		}
+		refReportGrid.value.addRow({ ...data, ...fields });
+	} else {
+		if (!commonUtils.gfn_isEmpty(data) && !commonUtils.gfn_isEmpty(index)) {
+			refReportGrid.value.updateRow(data, index);
+		}
+	}
+
+	// 계산
+	let calculated = { ...RPT_SMRY_DATA };
+	let reports = refReportGrid.value.getGridData();
+
+	for (let i = 0; i < reports.length; i++) {
+		const calculatedData = await royaltyUtils.calculateRoyalty({
+			data: reports[i],
+			rptPerCd: reportData.value?.rptPerCd,
+			crncyCd: reportData.value?.ctrtCrncyCd,
+			isExchange: index ? index === i : reports.length - 1 === i,
+		});
+
+		if (calculatedData[0]?.apltExrt > 0) {
+			showLclCrncy.value = true;
+		}
+
+		reports[i] = {
+			...reports[i],
+			...calculatedData,
+		};
+
+		/*********** Quantity ***********/
+		if (reports[i].slQty < 0) {
+			calculated.rtngQty += reports[i].rtngQty;
+		}
+		calculated.nslsQty += reports[i].slQty;
+		/*********** Quantity ***********/
+
+		/*********** Adjustments Total Amount ***********/
+		calculated.adjsTamt +=
+			Math.abs(reports[i].adjsAmt) + reports[i].slsAmt < 0
+				? Math.abs(reports[i].slsAmt)
+				: 0;
+		calculated.lclAdjsTamt +=
+			Math.abs(reports[i].lclAdjsAmt) + reports[i].lclSlsAmt < 0
+				? Math.abs(reports[i].lclSlsAmt)
+				: 0;
+		calculated.rtlAdjsTamt +=
+			Math.abs(reports[i].rtlAdjsAmt) + reports[i].rtlSlsAmt < 0
+				? Math.abs(reports[i].rtlSlsAmt)
+				: 0;
+		calculated.lclRtlAdjsTamt +=
+			Math.abs(reports[i].lclRtlAdjsAmt) + reports[i].lclRtlSlsAmt < 0
+				? Math.abs(reports[i].lclRtlSlsAmt)
+				: 0;
+		calculated.whlsAdjsTamt +=
+			Math.abs(reports[i].whlsAdjsAmt) + reports[i].whlsSlsAmt < 0
+				? Math.abs(reports[i].whlsSlsAmt)
+				: 0;
+		calculated.lclWhlsAdjsTamt +=
+			Math.abs(reports[i].lclWhlsAdjsAmt) + reports[i].lclWhlsSlsAmt < 0
+				? Math.abs(reports[i].lclWhlsSlsAmt)
+				: 0;
+		/*********** Adjustments Total Amount ***********/
+
+		/*********** Sales Total Amount ***********/
+		if (reports[i].slsAmt > 0) {
+			calculated.slsTamt += reports[i].slsAmt;
+			calculated.lclSlsTamt += reports[i].lclSlsAmt;
+			calculated.rtlSlsTamt += reports[i].rtlSlsAmt;
+			calculated.lclRtlSlsTamt += reports[i].lclRtlSlsAmt;
+			calculated.whlsSlsTamt += reports[i].whlsSlsAmt;
+			calculated.lclWhlsSlsTamt += reports[i].lclWhlsSlsAmt;
+		} else if (reports[i].slsAmt < 0) {
+			calculated.adjsTamt += Math.abs(reports[i].slsAmt);
+			calculated.lclAdjsTamt += Math.abs(reports[i].lclSlsAmt);
+			calculated.rtlAdjsTamt += Math.abs(reports[i].rtlSlsAmt);
+			calculated.lclRtlAdjsTamt += Math.abs(reports[i].lclRtlSlsAmt);
+			calculated.whlsAdjsTamt += Math.abs(reports[i].whlsSlsAmt);
+			calculated.lclWhlsAdjsTamt += Math.abs(reports[i].lclWhlsSlsAmt);
+		}
+		/*********** Sales Total Amount ***********/
+
+		/*********** Royalty Total Amount ***********/
+		calculated.ryltyAmt += reports[i].ryltyAmt;
+		calculated.lclRyltyAmt += reports[i].lclRyltyAmt;
+		calculated.rtlRyltyAmt += reports[i].rtlRyltyAmt;
+		calculated.lclRtlRyltyAmt += reports[i].lclRtlRyltyAmt;
+		calculated.whlsRyltyAmt += reports[i].whlsRyltyAmt;
+		calculated.lclWhlsRyltyAmt += reports[i].lclWhlsRyltyAmt;
+		/*********** Royalty Total Amount ***********/
+	} // for end
+
+	/*********** Quantity ***********/
+	calculated.slQty = calculated.rtngQty + calculated.nslsQty;
+	/*********** Quantity ***********/
+
+	/*********** Net Sales Amount ***********/
+	calculated.nslsAmt = calculated.slsTamt - calculated.adjsTamt;
+	calculated.lclNslsAmt = calculated.lclSlsTamt - calculated.lclAdjsTamt;
+	calculated.rtlNslsAmt = calculated.rtlSlsTamt - calculated.rtlAdjsTamt;
+	calculated.lclRtlNslsAmt =
+		calculated.lclRtlSlsTamt - calculated.lclRtlAdjsTamt;
+	calculated.whlsNslsAmt = calculated.whlsSlsTamt - calculated.whlsAdjsTamt;
+	calculated.lclWhlsNslsAmt =
+		calculated.lclWhlsSlsTamt - calculated.lclWhlsAdjsTamt;
+	/*********** Net Sales Amount ***********/
+
+	reportData.value = {
+		...reportData.value,
+		...calculated,
+	};
+
+	/*********** Applied Credit Amount ***********/
+	if (calculated.ryltyAmt > 0 && reportData?.value?.avalAmt > 0) {
+		reportData.value.crApltAmt =
+			calculated.ryltyAmt > reportData?.value?.avalAmt
+				? reportData?.value?.avalAmt
+				: calculated.ryltyAmt;
+
+		reportData.value.invcAmt -= reportData.value.crApltAmt;
+	}
+	/*********** Applied Credit Amount ***********/
+
+	/*********** MGR Shortfall Amount ***********/
+	if (
+		reportData.value?.trupPerCd &&
+		reportData.value?.trupPerCd?.includes(reportData.value?.rptPerCd)
+	) {
+		// True-up
+		const { mgrAcumAmt, ryltyAmt, ryltyRcpnAmt } = reportData.value?.trup;
+
+		if (ryltyAmt + calculated.ryltyAmt > mgrAcumAmt) {
+			// Royalty amount > MGR Accumulated amount
+			reportData.value.invcAmt = ryltyAmt + calculated.ryltyAmt - ryltyRcpnAmt;
+		} else {
+			// Royalty amount < MGR Accumulated amount
+			reportData.value.invcAmt = mgrAcumAmt - ryltyRcpnAmt;
+		}
+		// Applied Credit Amount 차감
+		reportData.value.invcAmt -= reportData.value.crApltAmt;
+	} else {
+		// Non True-up
+		debugger;
+		if (
+			reportData.value?.trup?.mgrPerAmt > 0 &&
+			calculated?.ryltyAmt > reportData.value.trup?.mgrPerAmt
+		) {
+			// Royalty > MGR
+			reportData.value.mgrSrtflAmt = 0;
+			reportData.value.invcAmt =
+				reportData.value.ryltyAmt - reportData.value.crApltAmt;
+		} else if (
+			reportData.value?.trup?.mgrPerAmt > 0 &&
+			calculated?.ryltyAmt < reportData.value.trup?.mgrPerAmt
+		) {
+			// Royalty < MGR
+			reportData.value.invcAmt =
+				calculated?.ryltyAmt < reportData.value?.trup?.merPerAmt
+					? reportData.value?.trup?.merPerAmt
+					: calculated?.ryltyAmt;
+
+			// Applied Credit Amount 차감
+			reportData.value.invcAmt -= reportData.value.crApltAmt;
+
+			reportData.value.mgrSrtflAmt =
+				reportData.value.trup?.mgrPerAmt - reportData.value.invcAmt;
+		}
+	}
+	/*********** MGR Shortfall Amount ***********/
+	reportData.value.invcFnlAmt =
+		reportData.value.invcAmt + reportData.value.mgrSrtflAmt;
+
+	/*********** Marketing Fund Contribution Amount ***********/
+	if (reportData.value.ryltyList?.length > 0) {
+		const mktRoyalty = reportData.value.ryltyList.filter(
+			royalty => royalty.ryltyCtgrCd === 'MKT',
+		);
+
+		for (let i = 0; i < mktRoyalty.length; i++) {
+			reportData.value.mktFundCtrbAmt +=
+				calculated.nslsAmt * (mktRoyalty[i].ryltyRt / 100);
+			reportData.value.lclMktFundCtrbAmt +=
+				calculated.lclNslsAmt * (mktRoyalty[i].ryltyRt / 100);
+		}
+	}
+	/*********** Marketing Fund Contribution Amount ***********/
+
+	nextTick(() => {
+		refReportGrid.value.setGridData(reports);
+	});
+};
+
+C:\Users\User\vsCodeProjects\LUX\brand-lic-web\src\components\rylty\report\BLReportRawDataPop.vue
+
+=====================================================================================================================================
+대부분의 Vue Grid(AUIGrid, RealGrid, IBSheet 계열 포함)에서
+removeRow 이벤트 객체 e는 보통 이런 형태야 ??
+
+{
+  rowIndex: Number,      // 삭제된 행의 인덱스
+  item: Object,          // 삭제된 행 데이터 (? 가장 중요)
+  items: Array<Object>,  // 여러 행 삭제 시
+  grid: Object           // grid 인스턴스
+}
+
+
+MSG.VAL.225 Select {0}.
+MSG.VAL.033 Please select {0}.
+MSG.VAL.227 Enter {0}. {1}
+MSG.VAL.228 Please enter {0}.
+MSG.VAL.257 Please input a {0}.
+MSG.VAL.035 input the {0}.
+
+
+:placeholder="t('MSG.VAL.225', [t('LBL.CRNCY.001')])"
+
+:placeholder="t('MSG.VAL.035', [t('LBL.CRNCY.001')])"
+
+===============================================================================================================================================
+JS에서는 == null 을 사용하면 null과 undefined 둘 다 체크됩니다.
+
+?? null + undefined 둘 다 제외하고 싶으면
+value != null
+
+?? 이게 핵심 패턴입니다 (느슨 비교 일부러 사용)
+
+?? 엄격하게 쓰고 싶으면
+value !== null && value !== undefined
+===============================================================================================================================================
+필수입력 validations 체크
+const { aprvrId, ctrtNm } = masterForm.value;
+
+const validations = [
+  [aprvrId, t('LBL.APRVNM.001')],
+  [ctrtNm, t('LBL.CTRTNM.001')],
+];
+
+for (const [value, label] of validations) {
+  if (!value) {
+    message.showAlert({
+      message: t('MSG.VAL.068', [label]),
+    });
+    return false;
+  }
+}
+=============================================================================================================================================
+const chkAttrList = ref([]);
+let filterChkAttrList = [];
+filterChkAttrList = chkAttrList.value.filter(it => {
+				it.grntTempId === grntTempId;
+			});
+chkAttrList에 grntTempId가 일치하는 데이타가 있는데 왜 filterChkAttrList에 셋팅이 안될까?
+{} 들어가면 return이 되어야 함
+
+화살표 함수에서 {}를 쓰면 명시적으로 return을 써야 합니다
+==> filterChkAttrList = chkAttrList.value.filter(it => {
+  return it.grntTempId === grntTempId;
+});
+
+===========================================================================================================================================
+refMgrGrid.value.getItemsByValue('insGb', 'ADD').forEach(item => {
+ 	mgrDtlGridData.value.push(item);
+ });
+===========================================================================================================================================
+< slot 추가시 >----------------------------------------------------------------------------------------------------------------------------
+예제>1
+ <slot
+		name="select-all"
+		:all-selected="isAllSelected"
+		:on-select-all="onSelectAll"
+	/>
+	<slot />
+=>
+<template #select-all="{ allSelected, onSelectAll }">
+		<BCheck
+			:label="t('LBL.CHOICEALL.001')"
+			:checked="allSelected"
+			@click="onSelectAll"
+		/>
+	</template>
+
+예제>2
+<div v-if="$slots.button" class="grid-button">
+	<slot name="button"></slot>
+</div>
+
+<template #button>
+  	<BButton
+  		:disabled="isDisabled"
+  		size="small"
+  		icon="ico-16-rowadd"
+  		@click="onClickSetupWizard"
+  	>
+  		{{ t('BTN.MONYWIZ.001') }}
+  	</BButton>
+	</template>
+=============================================================================================================
+:value-span="ctrtReqForm.ctrtTpCd === 'MKT' ? 1 : 3"
+조건 ? 참일때값 : 거짓일때값	
+
+=============================================================================================================
+
+cconst gridProps = ref({
+	showRowNumColumn: true,
+	softRemoveRowMode: true,
+	showStateColumn: true,
+	enableRestore: true,
+	fixedColumnCount: 3,
+	editableOnFixedCell: true,
+	selectionMode: 'singleRow',
+	showRowAllCheckBox: true,
+	showRowCheckColumn: true,
+	rowCheckDisabledFunction: () => {
+		if (isFix.value || !commonUtils.gfn_getMenuAuth('saveAuthYn')) {
+			return false;
+		}
+		return true;
+	},
+	rowStyleFunction: () => {
+		if (isFix.value || !commonUtils.gfn_getMenuAuth('saveAuthYn')) {
+			return 'aui-grid-cell-diabled';
+		} else {
+			return null;
+		}
+	},
+});
+
+const rcPlanJbgrdGridProps = {
+	showStateColumn: true,
+	headerHeights: [24, 50],
+	enableCellMerge: true, // 셀 병합 실행
+	cellMergePolicy: 'withNull', // 셀 병합 정책
+	rowSelectionWithMerge: true,
+	cellMergeRowSpan: false,
+	showFooter: false,
+	//useGroupingPanel: true,
+	keepColumnOrderOnGrouping: false,
+	fillValueGroupingSummary: true,
+	adjustSummaryPosition: false,
+	displayTreeOpen: true,
+	showBranchOnGrouping: false,
+	groupingFields: ['uprDeptNm', 'deptNm'],
+	groupingSummary: {
+		dataFields: [
+			'currPsno',
+			'encoSchPsno',
+			'rsgnSchPsno',
+			'tripSchPsno',
+			'yrendPsno',
+			'planStfngPsno',
+			'planStfagPsno',
+			'planRsgnPsno',
+			'planSumPsno',
+		],
+		labelTexts: [t('LBL.CM.SUM.002'), t('LBL.HR.COM.233')],
+	},
+
+	// 그리드 ROW 스타일 함수 정의
+	rowStyleFunction: function (rowIndex, item) {
+		if (item._$isGroupSumField) {
+			// 그룹핑으로 만들어진 합계 필드인지 여부
+			switch (item._$depth) {
+				case 2:
+					return 'aui-grid-row-depth1-style';
+				case 3:
+					return 'aui-grid-row-depth2-style';
+				case 4:
+					return 'aui-grid-row-depth3-style';
+				default:
+					return 'aui-grid-row-depth-default-style';
+			}
+		}
+		return null;
+	},
+};
+
+<!--------------------------------------------------------------------
+		파일: SetupWizardPop.vue(임시)
+		작성: 김슬기
+		설명: [MISTO-BL-CTR-020] Contract > Contract list > Register form > MGR > (팝업) Money setup wizard
+---------------------------------------------------------------------->
+<template>
+	<BPopup
+		ref="refPopup"
+		:title="t('LBL.MSETWIZ.001')"
+		:description="t('MSG.POPCLOSE.001')"
+		width="1200"
+		:height="'90%'"
+	>
+		<div class="pb-2">
+			<BTitle :title="licseForm.licseCompNm" />
+
+			<!-- Form 영역 -->
+			<BForm id="setupForm" ref="refForm" v-model="setupForm">
+				<BSection>
+					<BTitle :title="`${t('LBL.STEP.002')} 1. ${t('LBL.WIZVAL.001')}`" />
+
+					<BRow>
+						<BCol span="1">
+							<div class="box-summary">
+								<p class="text-bold fs-15">{{ t('LBL.WIZVAL.002') }}</p>
+
+								<hr class="hr mt-8 mb-8" />
+
+								<ul class="list-summary">
+									<li>
+										<p class="text-bold">{{ t('LBL.CTRT.001') }}</p>
+										<p>{{ licseForm.ctrtGrpId }}</p>
+									</li>
+
+									<li>
+										<p class="text-bold">{{ t('LBL.STRTDT.001') }}</p>
+										<p>{{ licseForm.ctrtStrtDt }}</p>
+									</li>
+
+									<li>
+										<p class="text-bold">{{ t('LBL.CTRT.017') }}</p>
+										<p>{{ licseForm.ctrtGrpId }}</p>
+									</li>
+
+									<li>
+										<p class="text-bold">{{ t('LBL.EXPDT.003') }}</p>
+										<p>{{ licseForm.ctrtEndDt }}</p>
+									</li>
+
+									<li>
+										<p class="text-bold">{{ t('LBL.CTRT.003') }}</p>
+										<p>{{ licseForm.ctrtNm }}</p>
+									</li>
+
+									<li>
+										<p class="text-bold">{{ t('LBL.RPT.001') }}</p>
+										<p>{{ rptPerCdNm }}</p>
+									</li>
+								</ul>
+							</div>
+						</BCol>
+
+						<BCol>
+							<!-- First Reporting Period -->
+							<BSelect
+								id="firstRptPrd"
+								:key="setupForm.installFreq"
+								v-model="setupForm.firstRptPrd"
+								:label="t('LBL.FSTRPTPRD.001')"
+								:validation="{ required: true }"
+								:message="{
+									normal: t('MSG.FSTRPTPRD.001'),
+									error: t('MSG.FSTRPTPRD.001'),
+								}"
+							>
+								<BOption
+									v-for="option in rptPrdOptions"
+									:key="option.id"
+									:value="option.value"
+									:label="option.label"
+								/>
+							</BSelect>
+						</BCol>
+
+						<BCol>
+							<!-- First year -->
+							<BSelect
+								id="firstYear"
+								v-model="setupForm.firstYear"
+								:label="t('LBL.FSTYR.001')"
+								:validation="{ required: true }"
+								:message="{
+									normal: t('MSG.FSTYR.001'),
+									error: t('MSG.FSTYR.001'),
+								}"
+							>
+								<BOption
+									v-for="option in firstYearOptions"
+									:key="option.id"
+									:value="option.value"
+									:label="option.label"
+								/>
+							</BSelect>
+						</BCol>
+
+						<BCol>
+							<!-- Terms -->
+							<BSelect
+								id="terms"
+								v-model="setupForm.terms"
+								:label="t('LBL.TERMS.001')"
+								:validation="{ required: true }"
+								:message="{
+									normal: t('MSG.TERMS.001'),
+									error: t('MSG.TERMS.001'),
+								}"
+							>
+								<BOption
+									v-for="option in termYearsOptions"
+									:key="option.id"
+									:value="option.value"
+									:label="option.label"
+								/>
+							</BSelect>
+						</BCol>
+
+						<BCol>
+							<!-- Installment frequency -->
+							<BSelect
+								id="installFreq"
+								v-model="setupForm.installFreq"
+								:label="t('LBL.INSTFREQ.001')"
+								:validation="{ required: true }"
+								:message="{
+									normal: t('MSG.INSTFREQ.001'),
+									error: t('MSG.INSTFREQ.001'),
+								}"
+								@select="onSelectInstallFreq"
+							>
+								<BOption
+									v-for="option in frequencyOptions"
+									:key="option.id"
+									:value="option.value"
+									:label="option.label"
+								/>
+							</BSelect>
+						</BCol>
+					</BRow>
+				</BSection>
+
+				<BSection>
+					<BTitle :title="`${t('LBL.STEP.002')} 2. ${t('LBL.WIZVAL.003')}`" />
+
+					<BRow>
+						<BCol>
+							<!-- Guarantee type 테이블 항목 추가-->
+							<BSelect
+								id="guaranteeType"
+								v-model="setupForm.guaranteeType"
+								:label="t('LBL.GUATP.001')"
+								:validation="{ required: true }"
+								:message="{
+									normal: t('MSG.GUATP.001'),
+									error: t('MSG.GUATP.001'),
+								}"
+							>
+								<BOption
+									v-for="option in guaOptions"
+									:key="option.id"
+									:value="option.value"
+									:label="option.label"
+								/>
+							</BSelect>
+						</BCol>
+
+						<BCol>
+							<!-- Cross-collateralize years 테이블 항목 추가 -->
+							<BSelect
+								id="crossCollYears"
+								v-model="setupForm.crossCollYears"
+								:label="t('LBL.CROSYR.001')"
+								:validation="{ required: true }"
+								:message="{
+									normal: t('MSG.CROSYR.001'),
+									error: t('MSG.CROSYR.001'),
+								}"
+							>
+								<BOption
+									v-for="option in cmCds.USE_YN"
+									:key="option.id"
+									:value="option.value"
+									:label="option.label"
+								/>
+							</BSelect>
+						</BCol>
+					</BRow>
+				</BSection>
+
+				<BSection>
+					<BTitle :title="`${t('LBL.STEP.002')} 3. ${t('LBL.WIZVAL.004')}`" />
+
+					<BRow>
+						<BCol span="1">
+							<div class="flex gap-4">
+								<!-- Data entry helper -->
+								<BNumber
+									id="hData"
+									v-model="setupForm.hData"
+									:placeholder="t('MSG.DATAHLP.002')"
+									:label="t('LBL.DATAHLP.001')"
+									:validation="{ required: true }"
+									:message="{
+										normal: t('MSG.DATAHLP.001'),
+										error: t('MSG.DATAHLP.001'),
+									}"
+									:format="fmString"
+									:fraction="fraction"
+									size="small"
+									:max-value="999999999999999.99"
+									style="flex: none; width: 635px"
+								/>
+
+								<BButton
+									class="mt-17"
+									size="small"
+									icon="ico-16-rowadd"
+									@click="copyToGuarantees"
+								>
+									{{ t('BTN.COPYGUA.001') }}
+								</BButton>
+
+								<BButton
+									class="mt-17"
+									size="small"
+									icon="ico-16-rowcopy"
+									@click="addToGuarantees"
+								>
+									{{ t('BTN.ADDGUA.001') }}
+								</BButton>
+
+								<BButton
+									class="mt-17"
+									size="small"
+									icon="ico-16-split"
+									@click="splitToGuarantees"
+								>
+									{{ t('BTN.SPLTGUA.001') }}
+								</BButton>
+							</div>
+						</BCol>
+
+						<BCol span="1">
+							<div class="flex gap-4">
+								<BSelect
+									id="hYear"
+									v-model="setupForm.hYear"
+									:message="{
+										normal: t('MSG.FSTYR.002'),
+										error: t('MSG.FSTYR.002'),
+									}"
+									style="flex: none; width: 635px"
+									@select="onSelectYear"
+								>
+									<BOption
+										v-for="option in hYearOptions"
+										:key="option.value"
+										:value="option.value"
+										:label="option.label"
+									/>
+								</BSelect>
+
+								<BButton
+									size="small"
+									icon="ico-16-rowadd"
+									@click="copyToAdvances"
+								>
+									{{ t('BTN.COPYADV.001') }}
+								</BButton>
+
+								<BButton
+									size="small"
+									icon="ico-16-rowcopy"
+									@click="addToAdvances"
+								>
+									{{ t('BTN.ADDADV.001') }}
+								</BButton>
+
+								<BButton
+									size="small"
+									icon="ico-16-split"
+									@click="splitToAdvances"
+								>
+									{{ t('BTN.SPLTADV.001') }}
+								</BButton>
+							</div>
+						</BCol>
+
+						<BCol span="1">
+							<!-- Please enter a description for the money family -->
+							<BTextarea
+								id="mgrNm"
+								v-model="setupForm.mgrNm"
+								:placeholder="t('MSG.WIZVAL.001')"
+								:label="t('MSG.WIZVAL.001')"
+								:validation="{ required: true }"
+								:message="{
+									normal: t('MSG.WIZVAL.002'),
+									error: t('MSG.WIZVAL.002'),
+								}"
+								:max-length="200"
+							/>
+						</BCol>
+
+						<BCol span="1">
+							<label class="required">{{ t('LBL.ENTOPT.001') }}</label>
+
+							<div class="flex gap-4">
+								<BButton size="small" @click="onClickIndivDesc">
+									{{ t('BTN.WIZVAL.001') }}</BButton
+								>
+
+								<BButton size="small" @click="onClickAdvDates">
+									{{ t('BTN.WIZVAL.002') }}
+								</BButton>
+							</div>
+
+							<div class="table-wrapper">
+								<table>
+									<colgroup>
+										<col style="width: 200px" />
+										<col style="width: auto" />
+										<col style="width: auto" />
+									</colgroup>
+
+									<thead>
+										<tr>
+											<th class="label-cell">&nbsp;</th>
+											<th
+												:colspan="guaranteeColspan"
+												class="label-cell bg-green"
+											>
+												{{ t('LBL.GRTE.001') }}
+											</th>
+											<th :colspan="advanceColspan" class="label-cell bg-blue">
+												{{ t('LBL.ADV.001') }}
+											</th>
+										</tr>
+
+										<tr>
+											<th class="label-cell">{{ t('LBL.BASEPER.001') }}</th>
+											<td class="value-cell fw-400">{{ t('LBL.AMT.002') }}</td>
+											<td v-if="isShowDesc" class="value-cell fw-400">
+												{{ t('LBL.DESC.002') }}
+											</td>
+											<td class="value-cell fw-400">{{ t('LBL.AMT.002') }}</td>
+											<td v-if="isShowDate" class="value-cell fw-400">
+												{{ t('LBL.INVCDT.001') }}
+											</td>
+											<td v-if="isShowDesc" class="value-cell fw-400">
+												{{ t('LBL.DESC.002') }}
+											</td>
+										</tr>
+									</thead>
+									<tbody>
+										<tr v-for="(row, index) in periodRowData" :key="index">
+											<td class="label-cell">{{ row.period }}</td>
+
+											<td class="value-cell">
+												<BNumber
+													id="guaAmount"
+													v-model="row.guarantee.amount"
+													:placeholder="t('MSG.GUAPRC.001')"
+													size="small"
+													:format="fmString"
+													:fraction="fraction"
+													:max-value="9999999999999999.99"
+													@change="onAmountChange"
+												/>
+											</td>
+											<td v-show="isShowDesc" class="value-cell">
+												<BInput
+													id="guaDesc"
+													v-model="row.guarantee.description"
+													:placeholder="t('MSG.CUADESC.001')"
+													size="small"
+													:max-length="200"
+												/>
+											</td>
+
+											<td class="value-cell">
+												<BNumber
+													id="advAmount"
+													v-model="row.advance.amount"
+													:placeholder="t('MSG.ADVPRC.001')"
+													size="small"
+													:format="fmString"
+													:fraction="fraction"
+													:max-value="9999999999999999.99"
+													@change="onAmountChange"
+												/>
+											</td>
+											<td v-show="isShowDate" class="value-cell">
+												<BDate
+													id="invcDt"
+													v-model="row.advance.invcDt"
+													:placeholder="t('MSG.ADVINVDT.001')"
+													size="small"
+												/>
+											</td>
+											<td v-show="isShowDesc" class="value-cell">
+												<BInput
+													id="advDesc"
+													v-model="row.advance.description"
+													:placeholder="t('MSG.ADVDESC.001')"
+													size="small"
+													:max-length="200"
+												/>
+											</td>
+										</tr>
+									</tbody>
+								</table>
+							</div>
+
+							<p class="message mt-8">
+								{{ t('MSG.WIZVAL.003') }}
+							</p>
+						</BCol>
+					</BRow>
+				</BSection>
+
+				<BSection>
+					<BTitle :title="`${t('LBL.STEP.002')} 4. ${t('LBL.WIZVAL.005')}`" />
+
+					<BRow>
+						<BCol span="1">
+							<!-- Properties -->
+							<BMultiSearch
+								id="properties"
+								v-model="setupForm.properties"
+								:placeholder="t('MSG.CHCPRPTY.001')"
+								:label="t('LBL.PRPTY.002')"
+								:message="{
+									normal: t('MSG.PRPTYRT.001'),
+									error: t('MSG.PRPTYRT.001'),
+								}"
+							>
+								<BOption
+									v-for="option in Properties"
+									:key="option.value"
+									:value="option.value"
+									:label="option.label"
+									no-label
+								>
+									<BCheck
+										:label="option.label"
+										:value="option.value"
+										:total="option.total"
+									/>
+								</BOption>
+							</BMultiSearch>
+						</BCol>
+
+						<BCol span="1">
+							<!-- Channels -->
+							<BMultiSearch
+								id="channels"
+								v-model="setupForm.channels"
+								:placeholder="t('MSG.CHCCHNL.001')"
+								:label="t('LBL.CHNL.004')"
+								:message="{
+									normal: t('MSG.CHNLRT.001'),
+									error: t('MSG.CHNLRT.001'),
+								}"
+							>
+								<template #select-all="{ allSelected, onSelectAll }">
+									<BCheck
+										:label="t('LBL.CHOICEALL.001')"
+										:checked="allSelected"
+										@click="onSelectAll"
+									/>
+								</template>
+								<BOption
+									v-for="option in Channels"
+									:key="option.value"
+									:value="option.value"
+									:label="option.label"
+									no-label
+								>
+									<BCheck
+										:label="option.label"
+										:value="option.value"
+										:total="option.total"
+									/>
+								</BOption>
+							</BMultiSearch>
+						</BCol>
+
+						<BCol span="1">
+							<!-- Products -->
+							<BMultiSearch
+								id="products"
+								v-model="setupForm.products"
+								:placeholder="t('MSG.CHCPRD.001')"
+								:label="t('LBL.PRDCTS.001')"
+								:message="{
+									normal: t('MSG.PRDRT.001'),
+									error: t('MSG.PRDRT.001'),
+								}"
+							>
+								<template #select-all="{ allSelected, onSelectAll }">
+									<BCheck
+										:label="t('LBL.CHOICEALL.001')"
+										:checked="allSelected"
+										@click="onSelectAll"
+									/>
+								</template>
+								<BOption
+									v-for="option in Products"
+									:key="option.value"
+									:value="option.value"
+									:label="option.label"
+									no-label
+								>
+									<BCheck
+										:label="option.label"
+										:value="option.value"
+										:total="option.total"
+									/>
+								</BOption>
+							</BMultiSearch>
+						</BCol>
+
+						<BCol span="1">
+							<!-- Territories -->
+							<BMultiSearch
+								id="territories"
+								v-model="setupForm.territories"
+								:placeholder="t('MSG.CHCTERR.001')"
+								:label="t('LBL.TERR.002')"
+								:message="{
+									normal: t('MSG.TERRRT.001'),
+									error: t('MSG.TERRRT.001'),
+								}"
+							>
+								<template #select-all="{ allSelected, onSelectAll }">
+									<BCheck
+										:label="t('LBL.CHOICEALL.001')"
+										:checked="allSelected"
+										@click="onSelectAll"
+									/>
+								</template>
+								<BOption
+									v-for="option in Territories"
+									:key="option.value"
+									:value="option.value"
+									:label="option.label"
+									no-label
+								>
+									<BCheck
+										:label="option.label"
+										:value="option.value"
+										:total="option.total"
+									/>
+								</BOption>
+							</BMultiSearch>
+						</BCol>
+					</BRow>
+				</BSection>
+			</BForm>
+		</div>
+
+		<template #footer>
+			<BButton size="medium" @click="fnClose">{{ t('BTN.CNCL.001') }}</BButton>
+			<BButton
+				size="medium"
+				secondary
+				:disabled="isDisabled"
+				@click.stop="fnSave"
+				>{{ t('BTN.SAVE.003') }}</BButton
+			>
+		</template>
+	</BPopup>
+</template>
+
+<script setup>
+const refPopup = ref(null);
+import dateUtils from '@brand/lib/utils/dateUtils';
+import { useMessage } from '@brand/lib/composable/useMessage';
+const message = useMessage();
+const { t } = useI18n();
+import { useLoading } from '@brand/lib/plugins/loader/loader';
+const loader = useLoading();
+
+/************
+ * Props
+ ************/
+//부모에게서 받은 정보
+const props = defineProps({
+	modelValue: {
+		type: [Array, Object, null],
+		default: () => {},
+	},
+	mgrForm: {
+		type: [Array, Object, null],
+		default: () => {},
+	},
+	attrList: {
+		type: [Array, Object, null],
+		default: () => {},
+	},
+	cmCds: {
+		type: [Array, Object, null],
+		default: () => {},
+	},
+	sttsCd: {
+		type: [Array, Object, null],
+		default: () => {},
+	},
+});
+const emit = defineEmits(['saveChange']);
+
+const isShowDesc = ref(false);
+const isShowDate = ref(false);
+const isDisabled = ref(false);
+
+// Form 요소
+const refForm = ref(null);
+const setupForm = ref({ ...props.mgrForm });
+const orgForm = ref({});
+
+/* ======================
+   Constants
+====================== */
+const MONTHS = [
+	'01',
+	'02',
+	'03',
+	'04',
+	'05',
+	'06',
+	'07',
+	'08',
+	'09',
+	'10',
+	'11',
+	'12',
+];
+const QUARTERS = ['Q1', 'Q2', 'Q3', 'Q4'];
+const SEMIANNUAL = ['H1', 'H2'];
+
+// /* 부모에서 전달된 데이타 셋팅 */
+// v-model 바인딩
+const licseForm = computed(() => props.modelValue);
+
+// 공통코드
+const cmCds = computed(() => props.cmCds);
+const perSeCd = computed(() => cmCds.value?.PER_SE_CD ?? []);
+const rptPerCdNm = computed(
+	() =>
+		perSeCd.value.find(it => it.value === licseForm.value?.rptPerCd)?.label ||
+		'',
+);
+const frequencyOptions = computed(() =>
+	perSeCd.value.filter(it => it.rmrk1 === 'Y'),
+);
+const rptPrd = computed(() => cmCds.value?.BASE_PER_CD ?? []);
+const rptPrdOptions = computed(() =>
+	rptPrd.value.filter(it => it.rmrk1 === setupForm.value.installFreq),
+);
+
+const cncyCd = computed(() =>
+	cmCds.value?.CRNCY_CD.find(
+		it => it.dtlCd === (licseForm.value.ctrtCrncyCd ?? 'USD'),
+	),
+);
+const fmString = computed(() => cncyCd.value?.rmrk3);
+const fraction = computed(() => cncyCd.value?.rmrk2);
+
+setupForm.value.installFreq = 'QQ'; //'Quarterly'
+setupForm.value.firstRptPrd = 'Q1';
+
+// Installment frequency 에 따라 First Reporting Period 변경
+const onSelectInstallFreq = data => {
+	setupForm.value.installFreq = data;
+	setupForm.value.firstRptPrd = rptPrdOptions.value[0]?.value;
+};
+
+// 년도-first year 옵션
+const availableYears = computed(() => {
+	const start = new Date(licseForm.value.ctrtStrtDt).getFullYear();
+	const end = new Date(licseForm.value.ctrtEndDt).getFullYear();
+
+	const years = [];
+	for (let y = start; y <= end; y++) {
+		years.push(y);
+	}
+	return years;
+});
+
+watch(
+	availableYears,
+	years => {
+		if (!years.includes(setupForm.value.firstYear)) {
+			setupForm.value.firstYear = years[0];
+		}
+	},
+	{ immediate: true },
+);
+const firstYearOptions = computed(() =>
+	availableYears.value.map(year => ({
+		id: year,
+		value: year,
+		label: String(year),
+	})),
+);
+// 기간-terms 옵션
+const availableTermYears = computed(() => {
+	if (!setupForm.value.firstYear) return [];
+
+	const endYear = new Date(licseForm.value.ctrtEndDt).getFullYear();
+	const maxYears = endYear - setupForm.value.firstYear + 1;
+
+	return Array.from({ length: maxYears }, (_, i) => i + 1);
+});
+
+watch(
+	availableTermYears,
+	years => {
+		if (!years.includes(setupForm.value.terms)) {
+			setupForm.value.terms = years[0];
+		}
+	},
+	{ immediate: true },
+);
+
+const termYearsOptions = computed(() =>
+	availableTermYears.value.map(terms => ({
+		id: terms,
+		value: terms,
+		label: `${terms} Year(s)`,
+	})),
+);
+
+const periodYears = ref([]);
+const hYearOptions = computed(() => {
+	return [
+		{
+			label: 'All Years',
+			value: 'ALL',
+		},
+		...(periodYears.value ?? []).map(year => ({
+			value: year,
+			label: String(year),
+		})),
+	];
+});
+setupForm.value.hYear = 'ALL';
+
+// 기간별 보증금 및 선급금 입력을 위한 테이블 행 데이터
+const periodRowData = ref([]);
+watch(
+	() => [
+		setupForm.value.firstYear,
+		setupForm.value.terms,
+		setupForm.value.installFreq,
+		setupForm.value.firstRptPrd,
+	],
+	() => {
+		periodRowData.value = generatePeriodRows();
+	},
+	{ immediate: true },
+);
+
+/* ======================
+   Period Rows Generator
+====================== */
+// const periodRows = computed(() => {
+function generatePeriodRows() {
+	// 필수 값 없으면 계산하지 않음 (중요)
+	if (
+		!setupForm.value.firstYear ||
+		!setupForm.value.terms ||
+		!setupForm.value.installFreq ||
+		!setupForm.value.firstRptPrd
+	) {
+		return [];
+	}
+
+	const rows = [];
+	let year = setupForm.value.firstYear;
+
+	const frequency = setupForm.value.installFreq;
+	const termYears = setupForm.value.terms;
+	const firstPeriod = setupForm.value.firstRptPrd;
+
+	// Yearly
+	if (frequency === 'YR') {
+		for (let i = 0; i < termYears; i++) {
+			rows.push(createRow(String(year), 'YR', year));
+			year++;
+		}
+		return rows;
+	}
+
+	const unitsMap = {
+		MO: MONTHS, // Monthly
+		QQ: QUARTERS, // Quarterly
+		SA: SEMIANNUAL, // Semi-Annual
+	};
+	const units = unitsMap[frequency] ?? [];
+	const freqMultiplier = {
+		MO: 12, // Monthly
+		QQ: 4, // Quarterly
+		SA: 2, // Semi-Annual
+	};
+
+	const total = termYears * (freqMultiplier[frequency] ?? 0);
+	let index = units.indexOf(firstPeriod);
+	if (index === -1) return rows;
+
+	periodYears.value = [];
+	for (let i = 0; i < total; i++) {
+		rows.push(createRow(`${units[index]} ${year}`, units[index], year));
+
+		if (!periodYears.value.includes(year)) {
+			periodYears.value.push(year);
+		}
+
+		index++;
+		if (index === units.length) {
+			index = 0;
+			year++;
+		}
+	}
+
+	return rows;
+}
+
+/* ======================
+   Helpers
+====================== */
+function createRow(period, unit, year) {
+	return {
+		unit,
+		year,
+		period,
+		guarantee: {
+			amount: 0,
+			description: '',
+		},
+		advance: {
+			amount: 0,
+			description: '',
+		},
+	};
+}
+
+/**
+ * 계약 속성 조회
+ */
+const ctrtAttrList = computed(() => props.attrList);
+const Properties = ref([]);
+const Products = ref([]);
+const Channels = ref([]);
+const Territories = ref([]);
+Properties.value = ctrtAttrList.value.filter(item => item.ATTR_GB === 'PRP');
+Products.value = ctrtAttrList.value.filter(item => item.ATTR_GB === 'PRD');
+Channels.value = ctrtAttrList.value.filter(item => item.ATTR_GB === 'CHN');
+Territories.value = ctrtAttrList.value.filter(item => item.ATTR_GB === 'TER');
+
+// 버튼별 기능 구현
+const onSelectYear = () => {
+	periodRowData.value.forEach(row => {
+		row.guarantee.amount = 0;
+		row.advance.amount = 0;
+	});
+};
+// const periodRowData = computed(() => periodRows.value);
+const filterByYear = row => {
+	if (setupForm.value.hYear === 'ALL') return true;
+	return row.period.includes(setupForm.value.hYear);
+};
+const copyToGuarantees = () => {
+	const value = setupForm.value.hData;
+	if (!value) return;
+
+	periodRowData.value.filter(filterByYear).forEach(row => {
+		row.guarantee.amount = value;
+	});
+};
+
+const addToGuarantees = () => {
+	const value = Number(setupForm.value.hData);
+	if (!value) return;
+
+	periodRowData.value.filter(filterByYear).forEach(row => {
+		const current = Number(row.guarantee.amount || 0);
+		row.guarantee.amount = current + value;
+	});
+};
+
+const splitToGuarantees = () => {
+	const rows = periodRowData.value.filter(filterByYear);
+	const total = Number(setupForm.value.hData);
+	if (!rows.length || !total) return;
+
+	const split = Math.floor(total / rows.length);
+
+	rows.forEach(row => {
+		row.guarantee.amount = split;
+	});
+};
+
+const copyToAdvances = () => {
+	const value = setupForm.value.hData;
+	if (!value) return;
+
+	periodRowData.value.filter(filterByYear).forEach(row => {
+		row.advance.amount = value;
+	});
+};
+const addToAdvances = () => {
+	const value = Number(setupForm.value.hData);
+	if (!value) return;
+
+	periodRowData.value.filter(filterByYear).forEach(row => {
+		const current = Number(row.advance.amount || 0);
+		row.advance.amount = current + value;
+	});
+};
+
+const splitToAdvances = () => {
+	const rows = periodRowData.value.filter(filterByYear);
+	const total = Number(setupForm.value.hData);
+	if (!rows.length || !total) return;
+
+	const split = Math.floor(total / rows.length);
+
+	rows.forEach(row => {
+		row.advance.amount = split;
+	});
+};
+
+const onClickIndivDesc = () => {
+	isShowDesc.value = !isShowDesc.value;
+};
+
+const onClickAdvDates = () => {
+	isShowDate.value = !isShowDate.value;
+};
+
+// colspan 계산
+const guaranteeColspan = computed(() => {
+	// Amount + (Description?)
+	return isShowDesc.value ? 2 : 1;
+});
+
+const advanceColspan = computed(() => {
+	// Amount + (Invoice Date?) + (Description?)
+	let count = 1;
+	if (isShowDate.value) count++;
+	if (isShowDesc.value) count++;
+	return count;
+});
+
+const mgrTotalAmountGUA = computed(() =>
+	periodRowData.value.reduce(
+		(sum, r) => sum + Number(r.guarantee.amount || 0),
+		0,
+	),
+);
+
+const mgrTotalAmountADV = computed(() =>
+	periodRowData.value.reduce(
+		(sum, r) => sum + Number(r.advance.amount || 0),
+		0,
+	),
+);
+
+const truncDecimal = amount => {
+	const digit = Number(fraction.value) + 1;
+	// const digit = fraction.value;
+	const factor = Math.pow(10, digit);
+	return Math.trunc(amount * factor) / factor;
+};
+
+const buildMgrPayloadGUA = async () => {
+	if (!mgrTotalAmountGUA.value) return { MGR_DTL_LIST: [] };
+
+	let cumulative = 0;
+	let prevYear = null;
+
+	const list = await Promise.all(
+		periodRowData.value
+			.filter(r => Number(r.guarantee.amount) !== 0)
+			.map(async r => {
+				if (prevYear !== r.year) {
+					cumulative = 0; // 연도 바뀌면 초기화
+					prevYear = r.year;
+				}
+				cumulative += Number(r.guarantee.amount);
+				return {
+					ctrtId: licseForm.value.ctrtId,
+					ctrtVerVal: licseForm.value.ctrtVerVal,
+					mgrId: setupForm.value.mgrId,
+					mgrSn: setupForm.value.mgrSn ?? 0,
+					mgrSeCd: 'GUA',
+					mgrCtgrCd: 'RYT',
+					mgrAcumAmt: truncDecimal(cumulative),
+					mgrPerAmt: r.guarantee.amount,
+					mgrSttsCd: props.sttsCd, // Executed(Activated)
+					mgrNm: r.guarantee.description,
+					mgrPerStrtDt: await dateUtils.getPeriodStartDate({
+						period: r.unit,
+						basePerCd: cmCds.BASE_PER_CD,
+						baseDate: licseForm.value.rptBaseMmdd ?? '01-01',
+						baseYear: r.year,
+					}),
+					mgrPerEndDt: await dateUtils.getPeriodEndDate({
+						period: r.unit,
+						basePerCd: cmCds.BASE_PER_CD,
+						baseDate: licseForm.value.rptBaseMmdd ?? '01-01',
+						baseYear: r.year,
+					}),
+					invcDt: null,
+					unit: r.unit,
+					year: r.year,
+					insGb: 'WIZ', // Wizard';
+					rowStatus: 'I',
+				};
+			}),
+	);
+
+	if (list.length > 0) {
+		// 첫 번째 행의 시작 날짜
+		setupForm.value.mgrStrtDt = list[0].mgrPerStrtDt;
+
+		// 마지막 행의 종료 날짜
+		setupForm.value.mgrEndDt = list[list.length - 1].mgrPerEndDt;
+	}
+
+	return {
+		MGR_DTL_LIST: list,
+	};
+};
+
+const buildMgrPayloadADV = async () => {
+	if (!mgrTotalAmountADV.value) return { MGR_DTL_LIST: [] };
+
+	let cumulative = 0;
+	let prevYear = null;
+
+	const list = await Promise.all(
+		periodRowData.value
+			.filter(r => Number(r.advance.amount) !== 0)
+			.map(async r => {
+				if (prevYear !== r.year) {
+					cumulative = 0; // 연도 바뀌면 초기화
+					prevYear = r.year;
+				}
+				cumulative += Number(r.advance.amount);
+				return {
+					ctrtId: licseForm.value.ctrtId,
+					ctrtVerVal: licseForm.value.ctrtVerVal,
+					mgrId: setupForm.value.mgrId,
+					mgrSn: setupForm.value.mgrSn ?? 0,
+					mgrSeCd: 'ADV', // 고정
+					mgrCtgrCd: 'ADV', // 고정
+					mgrAcumAmt: truncDecimal(cumulative),
+					mgrPerAmt: r.advance.amount,
+					mgrSttsCd: props.sttsCd, // Executed(Activated)
+					mgrNm: r.advance.description,
+					mgrPerStrtDt: await dateUtils.getPeriodStartDate({
+						period: r.unit,
+						basePerCd: cmCds.BASE_PER_CD,
+						baseDate: licseForm.value.rptBaseMmdd ?? '01-01',
+						baseYear: r.year,
+					}),
+					mgrPerEndDt: await dateUtils.getPeriodEndDate({
+						period: r.unit,
+						basePerCd: cmCds.BASE_PER_CD,
+						baseDate: licseForm.value.rptBaseMmdd ?? '01-01',
+						baseYear: r.year,
+					}),
+					invcDt: r.advance.invcDt ?? null,
+					unit: r.unit,
+					year: r.year,
+					insGb: 'WIZ', // Wizard';
+					rowStatus: 'I',
+				};
+			}),
+	);
+
+	return {
+		MGR_DTL_LIST: list,
+	};
+};
+
+const onAmountChange = () => {
+	if (setupForm.value.hData == null || setupForm.value.hData === '') {
+		setupForm.value.hData = 0;
+	}
+};
+
+// 저장 처리
+const fnSave = async () => {
+	if (isDisabled.value) return;
+
+	isDisabled.value = true;
+
+	// validation 체크
+	if (!refForm.value.onValidate()) {
+		message.showAlert({ message: t('MSG.INPUTDATA.001') });
+		isDisabled.value = false;
+		return;
+	}
+	let isValue = '0';
+	if (isValue !== '0') {
+		isDisabled.value = false;
+		return;
+	}
+
+	loader.show();
+
+	const payloadGUA = await buildMgrPayloadGUA();
+	const payloadADV = await buildMgrPayloadADV();
+	console.log('GUA PAYLOAD', payloadGUA);
+	setupForm.value.mgrDtlList = [
+		...payloadGUA.MGR_DTL_LIST,
+		...payloadADV.MGR_DTL_LIST,
+	];
+
+	//ADVANCE 데이타만 있는 경우 ADVANCE로 셋팅
+	if (payloadGUA.MGR_DTL_LIST?.length === 0) {
+		setupForm.value.mgrSeCd = 'ADV';
+		setupForm.value.mgrCtgrCd = 'ADV';
+	} else {
+		setupForm.value.mgrSeCd = 'GUA';
+		setupForm.value.mgrCtgrCd = 'RYT';
+	}
+	setupForm.value.mgrSttsCd = props.sttsCd; // Executed(Activated)
+	setupForm.value.rowStatus = 'I';
+	setupForm.value.insGb = 'WIZ'; // Wizard';
+	setupForm.value.mgrTamt = mgrTotalAmountGUA;
+	setupForm.value.mgrPerTamt = mgrTotalAmountGUA;
+	//ADV금액이 있으면 ADV로 한개 더 INSERT되어야 함
+
+	loader.hide();
+	isDisabled.value = false;
+	emit('saveChange', setupForm.value);
+	fnClose();
+};
+
+// 팝업오픈
+const fnOpen = () => {
+	refPopup.value.openPopup();
+};
+
+// 팝업닫기
+const fnClose = () => {
+	refPopup.value.closePopup();
+};
+
+// <!-- guarantee Type - 화면에 있으나 실제 사용되지는 않음, 차후 삭제 예정, Minimum To Date/Minimum Per Period -->
+const guaOptions = [
+	{
+		label: 'Minimum To Date',
+		value: 'A',
+	},
+	{
+		label: 'Minimum Per Period',
+		value: 'B',
+	},
+];
+
+defineExpose({
+	openPopup: () => {
+		refPopup.value?.openPopup();
+		setupForm.value = { ...orgForm.value }; // 초기값으로 리셋
+	},
+	fnOpen,
+	fnClose,
+});
+
+/**********************************
+ * Life Cycle
+ **********************************/
+onMounted(async () => {
+	await nextTick();
+	orgForm.value = { ...setupForm.value }; // 초기값 백업
+	console.log('MGR popup mounted');
+});
+</script>
+
+<style scoped lang="scss">
+:deep(.form-section) {
+	padding: var(--gap-form);
+	background-color: var(--disabled-bg-color);
+	border: 1px solid var(--gray-color);
+	border-radius: 0.8rem;
+}
+
+.box-summary {
+	padding: 0.8rem;
+	background-color: var(--white-color);
+	border: 1px solid var(--gray-color);
+	border-radius: var(--border-radius);
+
+	.text-bold {
+		font-weight: 700;
+	}
+
+	.list-summary {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.8rem 3.2rem;
+		> li {
+			width: calc(50% - 1.6rem);
+			display: flex;
+			gap: 1.6rem;
+
+			> .text-bold {
+				width: 12rem;
+			}
+		}
+	}
+}
+
+.required label:before {
+	content: '*';
+	color: var(--secondary-color);
+}
+
+.table-wrapper {
+	margin-top: 0.8rem;
+
+	table {
+		.label-cell {
+			&[class*='bg-'] {
+				font-weight: 700;
+				color: var(--white-color);
+				text-align: center;
+
+				&.bg-green {
+					background-color: var(--green-color);
+				}
+
+				&.bg-blue {
+					background-color: var(--blue-color);
+				}
+			}
+		}
+
+		.value-cell {
+			background-color: var(--disabled-bg-color);
+			text-align: center;
+		}
+	}
+}
+</style>
+
+<!--------------------------------------------------------------------
+File   : BLCtrtInfo.vue
+Author : CJ Developer
+Desc   : Contract > Contract List > Register form > Contract Info Tab-MGR
+---------------------------------------------------------------------->
+<template>
+	<!-- Contact info -->
+	<div class="gridTabCustom">
+		<!-- MGR -->
+		<div class="gridWrapCustom">
+			<!-- MGR list --><!-- Minimum Guarantee Rate -->
+			<AUIGrid
+				ref="refMgrGrid"
+				:title="t('LBL.MGRRT.001')"
+				is-tree
+				:grid-props="gridCheckProps"
+				:column-layout="gridMgrColumns"
+			>
+				<!-- <AUIGrid
+				ref="refMgrGrid"
+				title="Minimum Guarantee Rate"
+				:grid-props="gridCheckProps"
+			> -->
+				<template #button>
+					<BButton
+						:disabled="isDisabled"
+						size="small"
+						icon="ico-16-rowadd"
+						@click="onClickSetupWizard"
+					>
+						{{ t('BTN.MONYWIZ.001') }}
+					</BButton>
+
+					<BButton
+						:disabled="isDisabled"
+						size="small"
+						icon="ico-16-rowadd"
+						@click="onClickAddRow"
+						>{{ t('BTN.ADDROW.001') }}
+					</BButton>
+
+					<BButton
+						:disabled="isDisabled"
+						size="small"
+						icon="ico-16-rowdel"
+						@click="onClickDelteRow"
+					>
+						{{ t('BTN.DELETEROW.001') }}
+					</BButton>
+				</template>
+			</AUIGrid>
+		</div>
+	</div>
+
+	<!-- (팝업) Money setup wizard -->
+	<SetupWizardPop
+		ref="refPopupSetupWizard"
+		v-model="licseForm"
+		v-model:mgr-form="mgrForm"
+		:cm-cds="cmCds"
+		:attr-list="attrList"
+		:stts-cd="defaultSttsCd"
+		@save-change="onSaveChange"
+	/>
+	<!-- (팝업) View right -->
+	<ViewRightPop
+		ref="refPopupViewRight"
+		:attr-list="attrList"
+		:cm-cds="cmCds"
+		:is-edit="isEdit"
+		@on-attr-save="onSaveChange"
+	/>
+	<!-- (팝업) Add New Money for Contract -->
+	<AddNewMoneyForContractPop
+		ref="refPopupAddNewMoney"
+		v-model="licseForm"
+		v-model:mgr-form="mgrForm"
+		:cm-cds="cmCds"
+		:attr-list="attrList"
+		:stts-cd="defaultSttsCd"
+		@save-change="onSaveChange"
+	/>
+</template>
+
+<script setup>
+import { computed, onMounted } from 'vue';
+import { cloneDeep } from 'lodash-es';
+import commonCalendar from '@brand/lib/utils/commonCalendar';
+const { t } = useI18n();
+import commonUtils from '@brand/lib/utils/commonUtils';
+import approvalUtils from '@/utils/approvalUtils';
+import dateUtils from '@brand/lib/utils/dateUtils';
+import royaltyUtils from '@/utils/royaltyUtils';
+import { useMessage } from '@brand/lib/composable/useMessage';
+const message = useMessage();
+import {
+	DRAFT,
+	REVIEW,
+	RESUBMISSION,
+	REJECTED,
+	ACTIVATED,
+} from '@/utils/constStatus';
+// const { g_numFmtNm } = commonUtils.gfn_getUserInfo();
+import SetupWizardPop from '@/views/ctrt/ctrtlst/popup/BLCtrtSetupWizardPop.vue';
+import ViewRightPop from '@/views/ctrt/ctrtlst/popup/BLCtrtMgrViewRightPop.vue';
+import AddNewMoneyForContractPop from '@/views/ctrt/ctrtlst/popup/BLAddNewMoneyForContractPop.vue';
+
+// 부모에게 노출할 유효성 검사 함수
+const onValidate = () => {
+	// 삭제(rowStatus 'D') 표시된 행은 중복 검증 대상에서 제외
+	const gridData = refMgrGrid.value
+		.getGridData()
+		.filter(item => item.rowStatus !== 'D');
+	const newData = gridData.filter(item => item.rowStatus === 'I');
+
+	//기간이 겹치는 데이타가 있는지 최종 확인
+	const matchedRows = gridData.filter(dtl =>
+		newData.some(item => {
+			return (
+				dtl !== item &&
+				dtl.mgrSeCd == item.mgrSeCd &&
+				dtl.mgrCtgrCd == item.mgrCtgrCd &&
+				dtl.mgrPerStrtDt <= item.mgrPerEndDt &&
+				dtl.mgrPerEndDt >= item.mgrPerStrtDt
+			);
+		}),
+	);
+	console.log('onValidate=>', matchedRows);
+	if (matchedRows.length > 0) {
+		message.showAlert({
+			message: t('MSG.VALIDDATECHK.003'), //'기간이 중복되는 데이타가 있습니다'
+		});
+		return false;
+	}
+
+	if (refMgrGrid.value.validateGridData()) {
+		return true;
+	} else {
+		return false;
+	}
+};
+
+// [노출] 부모가 호출할 수 있도록 함수를 명시적으로 노출
+defineExpose({
+	onGetChgData() {
+		return refMgrGrid.value.getChangedData();
+	},
+	onGetAllData() {
+		refMgrGrid.value.expandAll();
+		const data = refMgrGrid.value.getGridData();
+		refMgrGrid.value.collapseAll();
+		return data;
+	},
+	onValidate,
+});
+
+// 공통코드 리스트
+const cmCds = await commonUtils.gfn_getMultiCmCd([
+	'MGR_TP_CD',
+	'BASE_PER_CD',
+	'PER_SE_CD',
+	'MGR_CTGR_CD',
+	'USE_YN',
+	'CRNCY_CD',
+]);
+
+// (팝업) Money setup wizard
+const refPopupSetupWizard = ref(null);
+// (팝업) View right
+const refPopupViewRight = ref(null);
+// (팝업) Add New Money for Contract
+const refPopupAddNewMoney = ref(null);
+
+/************
+ * Props
+ ************/
+//부모에게서 받은 정보
+const props = defineProps({
+	modelValue: {
+		type: [Array, Object, null],
+		default: () => {},
+	},
+	mgrForm: {
+		type: [Array, Object, null],
+		default: () => {},
+	},
+	gridData: {
+		type: [Array, Object, null],
+		default: () => {},
+	},
+	searchForm: {
+		type: [Array, Object, null],
+		default: () => {},
+	},
+	sttsCd: {
+		type: [Array, Object, null],
+		default: () => {},
+		reqruied: true,
+	},
+	attrList: {
+		type: [Array, Object, null],
+		default: () => {},
+	},
+	isEdit: {
+		type: [Boolean, null],
+		default: () => {},
+	},
+	mgrSaveFormChk: {
+		type: [Array, Object, null],
+		default: () => {},
+	},
+});
+
+const emit = defineEmits(['update:grid-data', 'update-data', 'update-setup']);
+
+/************
+ * Form
+ ************/
+/* 부모에서 전달된 데이타 셋팅 */
+const isEdit = computed(() => props.isEdit);
+const isDisabled = ref(false);
+watch(
+	() => isEdit.value,
+	newVal => {
+		if (newVal === true) {
+			isDisabled.value = false;
+		} else {
+			isDisabled.value = true;
+		}
+	},
+	{ immediate: true, deep: true },
+);
+const licseForm = computed(() => props.modelValue);
+
+const mgrForm = computed(() => props.mgrForm);
+// 현재 상태코드
+const sttsCd = computed(() =>
+	props.sttsCd.filter(
+		item =>
+			item.CTRT_PHS_CD !== null ||
+			[DRAFT, REVIEW, RESUBMISSION, REJECTED].includes(item.APRV_STTS_CD),
+	),
+);
+//기본상태코드
+const defaultSttsCd = computed(
+	() => sttsCd.value?.find(it => it?.APRV_STTS_CD === ACTIVATED)?.value ?? null,
+);
+const cncyCd = computed(() =>
+	cmCds.CRNCY_CD.find(
+		it => it.dtlCd === (licseForm.value.ctrtCrncyCd ?? 'USD'),
+	),
+);
+
+/************
+ * Grid
+ ************/
+// Minimum Guarantee Rate
+const refMgrGrid = ref(null);
+const gridCheckProps = {
+	showRowNumColumn: true, // No 제거
+	showRowAllCheckBox: true,
+	showRowCheckColumn: true,
+	displayTreeOpen: false,
+	flat2tree: true,
+	rowIdField: 'rowId',
+	treeIdRefField: 'refMgrId',
+	treeIdField: 'mgrDtlId',
+	treeColumnIndex: 0,
+	// editable: isEdit.value,
+	editable: true,
+	autoGridHeight: false, // 내부스크롤 false
+};
+
+const gridMgrColumns = [
+	{
+		dataField: 'mgrSeCd',
+		headerText: t('LBL.TYPE.001'),
+		renderer: {
+			type: 'Dropdown',
+		},
+		width: 160,
+		required: true,
+		renderer: {
+			type: 'Dropdown',
+			list: cmCds.MGR_TP_CD, //key-value Object 로 구성된 리스트
+			keyField: 'dtlCd', // key 에 해당되는 필드명
+			valueField: 'dtlCdNm', // value 에 해당되는 필드명
+			showEditorBtn: false,
+		},
+		styleFunction: fn_styleFunction,
+	},
+	{
+		dataField: 'mgrCtgrCd',
+		headerText: t('LBL.CTGR.001'),
+		renderer: {
+			type: 'Dropdown',
+		},
+		width: 160,
+		required: true,
+		renderer: {
+			type: 'Dropdown',
+			list: cmCds.MGR_CTGR_CD, //key-value Object 로 구성된 리스트
+			keyField: 'dtlCd', // key 에 해당되는 필드명
+			valueField: 'dtlCdNm', // value 에 해당되는 필드명
+			showEditorBtn: false,
+		},
+		styleFunction: fn_styleFunction,
+	},
+	{
+		dataField: 'mgrAcumAmt',
+		headerText: t('LBL.AMT.002'),
+		dataType: 'numeric',
+		align: 'right',
+		width: 140,
+		// required: true,
+		editRenderer: {
+			type: 'InputEditRenderer',
+			textAlign: 'center',
+			// onlyNumeric: true, // 0~9 까지만 허용
+			regExp: '^[0-9]{1,16}(\\.[0-9]{0,2})?$',
+			// maxlength: 16,
+		},
+		styleFunction: fn_styleFunction,
+		labelFunction: function (rowIndex, columnIndex, value) {
+			return royaltyUtils.convertCrncyFmt({
+				amount: value,
+				crncyCd: cncyCd.value,
+				style: 'currency',
+			});
+		},
+	},
+
+	{
+		dataField: 'mgrPerAmt',
+		headerText: t('LBL.PERAMT.001'),
+		dataType: 'numeric',
+		align: 'right',
+		width: 140,
+		required: true,
+		editRenderer: {
+			type: 'InputEditRenderer',
+			textAlign: 'center',
+			// onlyNumeric: true, // 0~9 까지만 허용
+			regExp: '^[0-9]{1,16}(\\.[0-9]{0,2})?$',
+			// maxlength: 16,
+		},
+		styleFunction: fn_styleFunction,
+		labelFunction: function (rowIndex, columnIndex, value) {
+			return royaltyUtils.convertCrncyFmt({
+				amount: value,
+				crncyCd: cncyCd.value,
+				style: 'currency',
+			});
+		},
+	},
+	{
+		dataField: 'mgrPerStrtDt',
+		headerText: t('LBL.PERSTRTDT.001'),
+		dataType: 'date',
+		width: 140,
+		required: true,
+		...commonCalendar.getCalendarRender('ymd'),
+		renderer: {
+			...commonCalendar.getCalendarRender('ymd').renderer,
+			onlyCalendar: true, // 달력만 허용, 직접 입력 불가
+			readonly: true,
+		},
+		styleFunction: fn_styleFunction,
+	},
+	{
+		dataField: 'mgrPerEndDt',
+		headerText: t('LBL.PERENDDT.001'),
+		dataType: 'date',
+		width: 140,
+		required: true,
+		...commonCalendar.getCalendarRender('ymd'),
+		renderer: {
+			...commonCalendar.getCalendarRender('ymd').renderer,
+			onlyCalendar: true, // 달력만 허용, 직접 입력 불가
+			readonly: true,
+		},
+		styleFunction: fn_styleFunction,
+	},
+	{
+		dataField: 'mgrSttsCd',
+		headerText: t('LBL.STATUS.001'),
+		width: 140,
+		required: true,
+		editable: false,
+		renderer: {
+			type: 'Dropdown',
+			list: sttsCd, //key-value Object 로 구성된 리스트
+			keyField: 'value', // key 에 해당되는 필드명
+			valueField: 'label', // value 에 해당되는 필드명
+			showEditorBtn: false,
+		},
+		labelFunction: function (rowIndex, columnIndex, value) {
+			return sttsCd.value?.find(it => it.CTRT_PRGS_STTS_CD == value)
+				?.CTRT_PRGS_STTS_NM;
+		},
+		styleFunction: function (rowIndex, columnIndex, value) {
+			const aprvSttsCd = sttsCd.value?.find(
+				it => it.CTRT_PRGS_STTS_CD == value,
+			)?.APRV_STTS_CD;
+			return approvalUtils.getSttsGridColumnClass(aprvSttsCd);
+		},
+	},
+	{
+		dataField: 'mgrNm',
+		headerText: t('LBL.DESC.001'),
+		align: 'left',
+		maxlength: 200,
+		styleFunction: fn_styleFunction,
+	},
+	{
+		dataField: '',
+		headerText: t('LBL.MNG.001'),
+		width: 90,
+		editable: false,
+		renderer: {
+			type: 'IconRenderer',
+			iconWidth: 20,
+			iconHeight: 20,
+			iconFunction: function (rowIndex, columnIndex, value, item) {
+				// 아이콘 노출
+				if (item.nodeType === 'MGR') {
+					return '/images/ico-grid-edit-pen.svg';
+				}
+				return null; // 아이콘 없음
+			},
+			onClick: event => {
+				onClickViewRight(event.item);
+			},
+		},
+	},
+];
+
+// 진행상태가 'Expired' 인 경우 글자 색상 변경
+function fn_styleFunction(rowIndex, columnIndex, value, headerText, item) {
+	const aprvSttsCd = sttsCd.value?.find(
+		it => it.CTRT_PRGS_STTS_CD == item.mgrSttsCd,
+	)?.APRV_STTS_CD;
+	if (aprvSttsCd === 'R02') {
+		return 'aui-grid-cell-font-color-gray';
+	}
+}
+
+const mgrDtlGridData = ref([]);
+watch(
+	() => props.searchForm.mgrDtlList,
+	newVal => {
+		if (!newVal) return;
+		mgrDtlGridData.value = cloneDeep(newVal);
+
+		if (refMgrGrid.value) {
+			refMgrGrid.value.setGridData(mgrDtlGridData.value);
+		}
+	},
+	{ immediate: true, deep: true },
+);
+
+// Money setup wizard
+const onClickSetupWizard = () => {
+	console.log('onClickSetupWizard');
+
+	//팝업 오픈 전 체크
+	onPreSetupWizardChk(1);
+};
+
+// Add Row
+const onClickAddRow = () => {
+	console.log('onClickAddRow');
+	//팝업 오픈 전 체크
+	onPreSetupWizardChk(2);
+};
+
+const onPreSetupWizardChk = flag => {
+	//저장하지 않는 데이타가 존재시 message 노출 - rowStatus가 I 이면서 insGb가 WIZ인 데이타만 체크
+	const addedDataWiz = refMgrGrid.value
+		.getGridData()
+		.map((item, index) => ({ ...item, rowIndex: index }))
+		.filter(item => item.rowStatus === 'I' && item.insGb === 'WIZ');
+
+	const idx = mgrSaveForm.value.findIndex(
+		item => item.mgrId == null && item.insGb === 'WIZ',
+	);
+
+	if (refMgrGrid.value.isModified() && addedDataWiz.length > 0) {
+		message.showConfirm({
+			message: t('MSG.VAL.151'), // There are unsaved changes, Would you like to continue without saving?
+			onConfirm: () => {
+				Object.keys(mgrForm.value).forEach(key => {
+					mgrForm.value[key] = null;
+				});
+				// 기존 데이타에서 WIZ로 추가된 건만 삭제
+				addedDataWiz
+					.sort((a, b) => b.rowIndex - a.rowIndex)
+					.forEach(item => {
+						refMgrGrid.value.removeRow(item.rowIndex, true);
+					});
+				mgrSaveForm.value.splice(idx, 1);
+				emit('update-setup', mgrSaveForm.value);
+				emit('update:grid-data', refMgrGrid.value.getGridData());
+				nextTick(() => {
+					if (flag === 1) {
+						refPopupSetupWizard.value?.openPopup();
+					} else {
+						refPopupAddNewMoney.value?.openPopup();
+					}
+				});
+				return true;
+			},
+			onCancel: () => {
+				return false;
+			},
+		});
+	} else {
+		if (flag === 1) {
+			refPopupSetupWizard.value?.openPopup();
+		} else {
+			refPopupAddNewMoney.value?.openPopup();
+		}
+	}
+};
+
+// Delete Row
+const onClickDelteRow = () => {
+	console.log('onClickDelteRow');
+	const checkedItems = refMgrGrid.value.getCheckedRowItems();
+
+	if (checkedItems.length === 0) {
+		message.showAlert({
+			message: t('MSG.VAL.168'), // No items are checked.
+		});
+		return false;
+	}
+
+	for (const row of checkedItems) {
+		if (row.item.ryltyRptYn === 'Y') {
+			// 기지급된 이력이 있는 경우 삭제 불가
+			return message.showAlert({
+				message: t('MSG.CHCCTRT.020'), // 기지급된 이력이 존재하여 삭제할 수 없습니다.
+			});
+		}
+	}
+	message.showConfirm({
+		message: t('MSG.VAL.173'), // 삭제하시겠습니까?
+		onConfirm: () => {
+			for (const row of checkedItems) {
+				refMgrGrid.value.updateRow(
+					{
+						rowStatus: 'D',
+					},
+					row.rowIndex,
+				);
+			}
+			refMgrGrid.value.removeRow();
+		},
+	});
+};
+
+// 기간 중복 체크
+const dataRangeCheck = mgrDtlList => {
+	// 그리드 데이타와 mgrValue.mgrDtlList 데이타 비교
+	const makeKey = item =>
+		`${item.mgrSeCd}|${item.mgrCtgrCd}|${item.mgrPerStrtDt.slice(0, 10)}|${item.mgrPerEndDt.slice(0, 10)}`;
+	const mgrSet = new Set(mgrDtlList.map(makeKey));
+
+	// 저장 전 삭제(rowStatus 'D')된 행은 중복 검증에서 제외 — 지운 연도를 같은 저장 주기 안에서 재추가 가능해야 함
+	const removedKeySet = new Set(
+		(refMgrGrid.value.getChangedData() ?? [])
+			.filter(item => item.rowStatus === 'D')
+			.map(makeKey),
+	);
+
+	const mgrGridData = refMgrGrid.value
+		.getGridData()
+		.filter(item => item.rowStatus !== 'D');
+	console.log('mgrGridData =>', mgrGridData);
+	console.log('mgrDtlList =>', mgrDtlList);
+	console.log('mgrSet =>', mgrSet);
+
+	// 1.조회된 데이타 (이번 세션에서 삭제 표시된 행 제외)
+	const matchedRows = mgrDtlGridData.value.filter(
+		grid => mgrSet.has(makeKey(grid)) && !removedKeySet.has(makeKey(grid)),
+	);
+	// 2.새로 등록된 데이타
+	const matchedRows2 = mgrGridData.filter(grid => mgrSet.has(makeKey(grid)));
+
+	// 3.기간이 겹치는 데이타가 있는지 최종 확인
+	const matchedRows3 = mgrDtlList.filter(dtl =>
+		mgrGridData.some(item => {
+			return (
+				dtl.mgrSeCd == item.mgrSeCd &&
+				dtl.mgrCtgrCd == item.mgrCtgrCd &&
+				dtl.mgrPerStrtDt <= item.mgrPerEndDt &&
+				dtl.mgrPerEndDt >= item.mgrPerStrtDt
+			);
+		}),
+	);
+
+	console.log('matchedRows =>', { matchedRows, matchedRows2, matchedRows3 });
+	if (
+		matchedRows.length > 0 ||
+		matchedRows2.length > 0 ||
+		matchedRows3.length > 0
+	) {
+		message.showAlert({
+			message: t('MSG.VALIDDATECHK.003'), //'기간이 중복되는 데이타가 있습니다'
+		});
+		return false;
+	}
+	return true;
+};
+
+// Money setup wizard 저장 후 처리
+const mgrSaveForm = ref([]);
+const onSaveChange = mgrValue => {
+	console.log('onSaveChange');
+	console.log('mgrValue =', mgrValue);
+	console.log('mgrValue 1=', mgrValue.mgrDtlList);
+
+	if (mgrValue.mgrDtlList) {
+		if (!dataRangeCheck(mgrValue.mgrDtlList)) return false;
+	}
+
+	// 그리드 데이터 셋팅
+	mgrValue.mgrDtlList?.forEach(item => {
+		refMgrGrid.value.addRow(
+			{
+				...item,
+			},
+			'selectionDown',
+		);
+	});
+
+	const { ctrtId, ctrtVerVal, mgrId, mgrSeCd, mgrCtgrCd } = mgrValue;
+
+	const index = mgrSaveForm.value?.findIndex(
+		mgr =>
+			mgr.ctrtId === ctrtId &&
+			mgr.ctrtVerVal === ctrtVerVal &&
+			mgr.mgrId === mgrId &&
+			mgr.mgrSeCd === mgrSeCd &&
+			mgr.mgrCtgrCd === mgrCtgrCd,
+	);
+	// 일치하는 값이 있으면 해당 인덱스에 데이터 업데이트
+	// 일치하는 값이 없으면 새로운 데이터 추가
+	if (index === -1) {
+		mgrSaveForm.value.push(mgrValue);
+	} else {
+		mgrSaveForm.value[index] = { ...mgrValue };
+	}
+
+	// 부모에게 변경된 데이터 전달
+	emit('update-setup', mgrSaveForm.value);
+	emit('update:grid-data', refMgrGrid.value.getGridData());
+};
+
+// view right
+const onClickViewRight = event => {
+	console.log('onClickViewRight =>', event);
+
+	const mgrData = onGetMgrData(event);
+	const params = {
+		...mgrData,
+	};
+
+	refPopupViewRight.value?.openPopup(params);
+};
+
+// MGR 선택 시 필요한 데이터 셋팅
+const onGetMgrData = curData => {
+	console.log('onGetMgrData =>', curData);
+
+	const { mgrId } = curData;
+
+	// MGR 데이터 => 신규건은 Form 데이타로, 기존건은 mgrId로 구분하여 데이터 셋팅
+	const newAttrData = mgrSaveForm.value?.find(it => it.mgrId === mgrId);
+	const baseAttrData = props.searchForm?.mgrMst?.find(it => it.mgrId === mgrId);
+
+	console.log('onGetMgrData => newAttrData', newAttrData);
+	console.log('onGetMgrData => baseAttrData', baseAttrData);
+	const mgrData = { ...(newAttrData ?? baseAttrData) };
+
+	console.log('onGetMgrData => mgrData', mgrData);
+
+	return mgrData;
+};
+
+// 기간 시작일이 속한 회계연도 (rptBaseMmdd 기준) - 누계(mgrAcumAmt)는 연내 누계로 유지해야 함 (위자드 저장 규칙과 동일)
+const getFiscalYear = strtDt => {
+	if (!strtDt) return null;
+	const baseMmdd = licseForm.value?.rptBaseMmdd ?? '01-01';
+	const d = String(strtDt).slice(0, 10);
+	const year = Number(d.slice(0, 4));
+	return d.slice(5, 10) >= baseMmdd ? year : year - 1;
+};
+
+// 자식 amount 계산 및 부모 재귀 호출
+const calcChildAmount = row => {
+	const gridData = refMgrGrid.value.getGridData();
+	const childrenGUA = gridData
+		.map((item, index) => ({ ...item, rowIndex: index }))
+		.filter(item => item.refMgrId === row.refMgrId && item.mgrSeCd === 'GUA')
+		// 누계는 시작일 순서 전제 — 그리드 표시 순서와 무관하게 날짜순으로 계산
+		.sort((a, b) =>
+			String(a.mgrPerStrtDt ?? '').localeCompare(String(b.mgrPerStrtDt ?? '')),
+		);
+
+	const childrenADV = gridData
+		.map((item, index) => ({ ...item, rowIndex: index }))
+		.filter(item => item.refMgrId === row.refMgrId && item.mgrSeCd === 'ADV')
+		// 누계는 시작일 순서 전제 — 그리드 표시 순서와 무관하게 날짜순으로 계산
+		.sort((a, b) =>
+			String(a.mgrPerStrtDt ?? '').localeCompare(String(b.mgrPerStrtDt ?? '')),
+		);
+
+	console.log('children =', childrenGUA);
+
+	let sumPeriod = 0;
+	let totalGUA = 0;
+	let prevFyGUA = null;
+	childrenGUA?.forEach(c => {
+		console.log('child mgrPerAmt =', c.mgrPerAmt);
+		const rowStatus = c.rowStatus === 'I' ? 'I' : 'U';
+		// 시작일 없는 행은 연도 판정 불가 — 리셋 없이 현재 누계에 귀속
+		const fy = getFiscalYear(c.mgrPerStrtDt);
+		if (fy !== null && prevFyGUA !== fy) {
+			sumPeriod = 0; // 회계연도 바뀌면 누계 초기화
+			prevFyGUA = fy;
+		}
+		sumPeriod += Number(c.mgrPerAmt || 0);
+		totalGUA += Number(c.mgrPerAmt || 0);
+		// console.log('sumPeriod =', sumPeriod);
+		refMgrGrid.value.updateRow(
+			{
+				mgrAcumAmt: sumPeriod,
+				rowStatus: rowStatus,
+				insGb: 'EDIT',
+			},
+			c.rowIndex,
+		);
+	});
+
+	let sumPeriodADV = 0;
+	let totalADV = 0;
+	let prevFyADV = null;
+	childrenADV?.forEach(c => {
+		console.log('child mgrPerAmt =', c.mgrPerAmt);
+		const rowStatus = c.rowStatus === 'I' ? 'I' : 'U';
+		// 시작일 없는 행은 연도 판정 불가 — 리셋 없이 현재 누계에 귀속
+		const fy = getFiscalYear(c.mgrPerStrtDt);
+		if (fy !== null && prevFyADV !== fy) {
+			sumPeriodADV = 0; // 회계연도 바뀌면 누계 초기화
+			prevFyADV = fy;
+		}
+		sumPeriodADV += Number(c.mgrPerAmt || 0);
+		totalADV += Number(c.mgrPerAmt || 0);
+
+		refMgrGrid.value.updateRow(
+			{
+				mgrAcumAmt: sumPeriodADV,
+				rowStatus: rowStatus,
+				insGb: 'EDIT',
+			},
+			c.rowIndex,
+		);
+	});
+
+	// 부모 amount 갱신 (전체 합 - 연내 누계와 무관)
+	const parent = gridData
+		.map((item, index) => ({ ...item, rowIndex: index }))
+		.find(item => item.mgrDtlId === row.refMgrId);
+	const rowStatus = parent.rowStatus === 'I' ? 'I' : 'U';
+	refMgrGrid.value.updateRow(
+		{
+			mgrPerAmt: totalGUA + totalADV,
+			mgrAcumAmt: totalGUA + totalADV,
+			rowStatus: rowStatus,
+			insGb: 'EDIT',
+		},
+		parent.rowIndex,
+	);
+};
+
+//삭제 후 남은 데이타로 amount 재계산
+const calcAmount = mgrId => {
+	let gridData = refMgrGrid.value.getGridData();
+	const childrenGUA = gridData
+		.map((item, index) => ({ ...item, rowIndex: index }))
+		.filter(item => item.mgrId === mgrId && item.mgrSeCd === 'GUA')
+		// 누계는 시작일 순서 전제 — 그리드 표시 순서와 무관하게 날짜순으로 계산
+		.sort((a, b) =>
+			String(a.mgrPerStrtDt ?? '').localeCompare(String(b.mgrPerStrtDt ?? '')),
+		);
+
+	const childrenADV = gridData
+		.map((item, index) => ({ ...item, rowIndex: index }))
+		.filter(item => item.mgrId === mgrId && item.mgrSeCd === 'ADV')
+		// 누계는 시작일 순서 전제 — 그리드 표시 순서와 무관하게 날짜순으로 계산
+		.sort((a, b) =>
+			String(a.mgrPerStrtDt ?? '').localeCompare(String(b.mgrPerStrtDt ?? '')),
+		);
+
+	let sumPeriod = 0;
+	let prevFyGUA = null;
+	childrenGUA?.forEach(c => {
+		const rowStatus = c.rowStatus === 'I' ? 'I' : 'U';
+		// 시작일 없는 행은 연도 판정 불가 — 리셋 없이 현재 누계에 귀속
+		const fy = getFiscalYear(c.mgrPerStrtDt);
+		if (fy !== null && prevFyGUA !== fy) {
+			sumPeriod = 0; // 회계연도 바뀌면 누계 초기화
+			prevFyGUA = fy;
+		}
+		sumPeriod += Number(c.mgrPerAmt || 0);
+
+		refMgrGrid.value.updateRow(
+			{
+				mgrAcumAmt: sumPeriod,
+				rowStatus: rowStatus,
+			},
+			c.rowIndex,
+		);
+	});
+
+	let sumPeriodADV = 0;
+	let prevFyADV = null;
+	childrenADV?.forEach(c => {
+		const rowStatus = c.rowStatus === 'I' ? 'I' : 'U';
+		// 시작일 없는 행은 연도 판정 불가 — 리셋 없이 현재 누계에 귀속
+		const fy = getFiscalYear(c.mgrPerStrtDt);
+		if (fy !== null && prevFyADV !== fy) {
+			sumPeriodADV = 0; // 회계연도 바뀌면 누계 초기화
+			prevFyADV = fy;
+		}
+		sumPeriodADV += Number(c.mgrPerAmt || 0);
+
+		refMgrGrid.value.updateRow(
+			{
+				mgrAcumAmt: sumPeriodADV,
+				rowStatus: rowStatus,
+			},
+			c.rowIndex,
+		);
+	});
+
+	gridData = refMgrGrid.value.getGridData();
+	const changeData = gridData.filter(item => item.mgrId === mgrId);
+	console.log('changeData =>', changeData);
+	// mgrSaveForm 갱신
+	mgrSaveForm.value.forEach(form => {
+		if (form.mgrId === mgrId) {
+			form.mgrDtlList = [...changeData];
+		}
+	});
+};
+
+// KEY 생성 함수 - mgrSeCd, mgrPerStrtDt, mgrPerEndDt 를 조합하여 고유한 KEY 생성
+const makeDtlKey = v => {
+	const toTime = d => new Date(d).getTime();
+	return `${toTime(v.mgrPerStrtDt)}_${toTime(v.mgrPerEndDt)}_${v.mgrSeCd}_${v.mgrCtgrCd}_${v.mgrId}_${v.insGb}`;
+};
+
+// 삭제 시 mgrSaveForm에서도 삭제
+const removeDtl = items => {
+	if (mgrSaveForm.value.length === 0) return;
+	const formMap = computed(() =>
+		Object.fromEntries(mgrSaveForm.value.map(f => [String(f.mgrSeCd), f])),
+	);
+
+	console.log('formMap =>', formMap.value);
+
+	let form = null;
+	form = formMap.value['GUA'] ?? formMap.value['ADV'];
+	// if (!form) return;
+	if (!form?.mgrDtlList) return;
+	items.forEach(item => {
+		const key = makeDtlKey(item);
+
+		const idx = form?.mgrDtlList?.findIndex(it => makeDtlKey(it) === key);
+
+		if (idx !== -1) {
+			form.mgrDtlList.splice(idx, 1);
+		}
+	});
+
+	// mgrDtlList에 하나도 없는 경우, mgrSaveForm에서도 해당 mgrSeCd 데이터 삭제
+	if (form?.mgrDtlList?.length === 0) {
+		const formIdx = mgrSaveForm.value.findIndex(
+			f => f.mgrSeCd === form.mgrSeCd,
+		);
+		if (formIdx !== -1) {
+			mgrSaveForm.value.splice(formIdx, 1);
+		}
+	} else {
+		//남은 데이타로 amount 재계산
+		calcAmount(form?.mgrId);
+	}
+};
+
+// 마스터 기간과 비교
+const isDateInRange = (start, end, target) => {
+	return target >= start && target <= end;
+};
+
+/**********************************
+ * Life Cycle
+ **********************************/
+onMounted(async () => {
+	await nextTick();
+
+	// 그리드에 조회해 온 데이타 셋팅
+	if (refMgrGrid.value) {
+		refMgrGrid.value.setGridData(mgrDtlGridData.value);
+	}
+
+	initEvent();
+});
+
+// 탭 활성화 시마다 이벤트 바인딩 => 데이타 셋팅은 안함. 새로 입력된 애들 날라감!!! 탭 비활성화 후 활성화 시 그리드가 새로 렌더링되어 이벤트가 해제되는 이슈 대응
+onActivated(async () => {
+	await nextTick();
+
+	console.log('refMgrGrid onActivated');
+	if (props.mgrSaveFormChk.length === 0) {
+		mgrSaveForm.value = [];
+	}
+
+	initEvent();
+});
+
+const initEvent = () => {
+	refMgrGrid.value.bind('cellEditBegin', e => {
+		console.log('cellEditBegin =>', e);
+		const row = e.item;
+		// console.log('cellEditBegin =>', e.item.children.length);
+		// 신규 행(rowStatus === 'I')은 모든 컬럼 편집 가능
+		if (row.rowStatus === 'I') {
+			if (row.insGb === 'ADD') {
+				if (e.dataField === 'mgrCtgrCd' && row.mgrSeCd === 'ADV') {
+					return false;
+				}
+				return true;
+			}
+			if (row.insGb === 'WIZ') return false;
+		} else {
+			// 기존 행은 Period amount만 편집 가능
+			if (row.refMgrId === null) return false; //parent행은 편집 안되도록
+			if (isEdit.value && e.dataField === 'mgrPerAmt') {
+				return true;
+			} else {
+				return false;
+			}
+		}
+	});
+
+	// 금액	변경 부모 form에 셋팅
+	refMgrGrid.value.bind('cellEditEnd', e => {
+		// if (e.oldValue === e.value) return;
+
+		const row = e.item;
+		const rowIdx = e.rowIndex;
+
+		const start = row.mgrPerStrtDt;
+		const end = row.mgrPerEndDt;
+		const mgrSeCd = row.mgrSeCd;
+		const mgrCtgrCd = row.mgrCtgrCd;
+
+		switch (e.dataField) {
+			case 'mgrSeCd': // MGR타입 선택
+				if (e.value === 'ADV') {
+					refMgrGrid.value.setCellValue(e.rowIndex, 'mgrCtgrCd', 'ADV');
+				}
+				refMgrGrid.value?.updateRow(
+					{
+						mgrPerStrtDt: null,
+						mgrPerEndDt: null,
+					},
+					rowIdx,
+				);
+				break;
+			case 'mgrCtgrCd': // catagory 선택
+				refMgrGrid.value?.updateRow(
+					{
+						mgrPerStrtDt: null,
+						mgrPerEndDt: null,
+					},
+					rowIdx,
+				);
+				break;
+			case 'mgrPerStrtDt': // 시작일
+				if (!commonUtils.gfn_isEmpty(e.value)) {
+					if (
+						!commonUtils.gfn_isEmpty(start) &&
+						!commonUtils.gfn_isEmpty(end)
+					) {
+						if (!dateUtils.isAfter(end, start, true)) {
+							// 시작일자보다 종료일자가 빠릅니다.
+							message.showAlert({ message: t('MSG.VAL.177') });
+							refMgrGrid.value?.updateRow(
+								{
+									mgrPerStrtDt: e.oldValue,
+								},
+								rowIdx,
+							);
+						}
+
+						// 마스터 기간과 비교//시작일자
+						if (
+							!isDateInRange(
+								licseForm.value?.ctrtStrtDt,
+								licseForm.value?.ctrtEndDt,
+								start,
+							)
+						) {
+							message.showAlert({ message: t('MSG.CTRTSTRTDT.001') });
+							refMgrGrid.value?.updateRow(
+								{
+									mgrPerStrtDt: licseForm.value?.ctrtStrtDt,
+								},
+								rowIdx,
+							);
+						}
+						//종료일자
+						if (
+							!isDateInRange(
+								licseForm.value?.ctrtStrtDt,
+								licseForm.value?.ctrtEndDt,
+								end,
+							)
+						) {
+							message.showAlert({ message: t('MSG.CTRTENDDT.001') });
+							refMgrGrid.value?.updateRow(
+								{
+									mgrPerEndtDt: licseForm.value?.ctrtEndDt,
+								},
+								rowIdx,
+							);
+						}
+
+						//겹치는 일자가 있는지 체크
+						const gridData = refMgrGrid.value.getGridData();
+
+						// 자기 자신은 제외하고 기간 중복 체크
+						const duplicated = gridData.some((item, index) => {
+							if (index === rowIdx) {
+								return false;
+							}
+
+							return (
+								mgrSeCd == item.mgrSeCd &&
+								mgrCtgrCd == item.mgrCtgrCd &&
+								start <= item.mgrPerEndDt &&
+								end >= item.mgrPerStrtDt
+							);
+						});
+
+						if (duplicated) {
+							message.showAlert({
+								message: t('MSG.VALIDDATECHK.003'), // 기간이 중복되는 데이터가 있습니다.
+							});
+
+							refMgrGrid.value.updateRow(
+								{
+									mgrPerStrtDt: null,
+								},
+								rowIdx,
+							);
+
+							return;
+						}
+					}
+				}
+				break;
+			case 'mgrPerEndDt': // 종료일
+				if (!commonUtils.gfn_isEmpty(e.value)) {
+					if (
+						!commonUtils.gfn_isEmpty(start) &&
+						!commonUtils.gfn_isEmpty(end)
+					) {
+						if (!dateUtils.isAfter(end, start, true)) {
+							// 시작일자보다 종료일자가 빠릅니다.
+							message.showAlert({ message: t('MSG.VAL.177') });
+							refMgrGrid.value?.updateRow(
+								{
+									mgrPerEndDt: e.oldValue,
+								},
+								rowIdx,
+							);
+						}
+
+						// 마스터 기간과 비교//시작일자
+						if (
+							!isDateInRange(
+								licseForm.value?.ctrtStrtDt,
+								licseForm.value?.ctrtEndDt,
+								start,
+							)
+						) {
+							message.showAlert({ message: t('MSG.CTRTSTRTDT.001') });
+							refMgrGrid.value?.updateRow(
+								{
+									mgrPerStrtDt: licseForm.value?.ctrtStrtDt,
+								},
+								rowIdx,
+							);
+						}
+						//종료일자
+						if (
+							!isDateInRange(
+								licseForm.value?.ctrtStrtDt,
+								licseForm.value?.ctrtEndDt,
+								end,
+							)
+						) {
+							message.showAlert({ message: t('MSG.CTRTENDDT.001') });
+							refMgrGrid.value?.updateRow(
+								{
+									mgrPerEndDt: licseForm.value?.ctrtEndDt,
+								},
+								rowIdx,
+							);
+						}
+
+						//겹치는 일자가 있는지 체크
+						const gridData = refMgrGrid.value.getGridData();
+
+						// 자기 자신은 제외하고 기간 중복 체크
+						const duplicated = gridData.some((item, index) => {
+							if (index === e.rowIndex) {
+								return false;
+							}
+
+							return (
+								mgrSeCd == item.mgrSeCd &&
+								mgrCtgrCd == item.mgrCtgrCd &&
+								start <= item.mgrPerEndDt &&
+								end >= item.mgrPerStrtDt
+							);
+						});
+
+						if (duplicated) {
+							message.showAlert({
+								message: t('MSG.VALIDDATECHK.003'), // 기간이 중복되는 데이터가 있습니다.
+							});
+
+							refMgrGrid.value.updateRow(
+								{
+									mgrPerEndDt: e.oldValue,
+								},
+								rowIdx,
+							);
+
+							return;
+						}
+					}
+				}
+				break;
+			case 'mgrPerAmt': // 기간 금액
+				if (row.rowStatus === 'I' && row.insGb === 'ADD') {
+					refMgrGrid.value.updateRow(
+						{
+							mgrAcumAmt: row.mgrPerAmt,
+						},
+						e.rowIndex,
+					);
+				}
+
+				//수정인 경우만 재계산
+				if (row.rowStatus !== 'I') {
+					console.log('row =>', row);
+					calcChildAmount(row);
+				}
+				break;
+			default:
+				break;
+		}
+
+		emit('update:grid-data', refMgrGrid.value.getGridData());
+	});
+
+	// 그리드 데이터 변경 시 부모 컴포넌트에 변경된 데이터 전달
+	refMgrGrid.value.bind('updateRow', e => {
+		console.log('updateRow =>', e);
+
+		emit('update:grid-data', refMgrGrid.value.getGridData());
+	});
+
+	refMgrGrid.value.bind('removeRow', e => {
+		console.log('removeRow =>', e);
+
+		// const row = e.item;
+
+		//신규건에 대한 삭제시 WIZ로 추가된 데이타(Form)도 삭제해야 함.
+		// 단건(e.item) / 다건(e.items) 통합
+		const removedItems = e.items ?? (e.item ? [e.item] : []);
+
+		console.log('removedItems 1=>', removedItems);
+
+		// 삭제 시 mgrSaveForm에서도 삭제
+		removeDtl(removedItems);
+
+		emit('update-setup', mgrSaveForm.value);
+	});
+
+	refMgrGrid.value.bind('rowCheckClick', e => {
+		const row = e.item;
+
+		// 신규 행이면 skip
+		if (row.mgrId == null) return;
+
+		const gridData = refMgrGrid.value.getGridData();
+
+		// mgrId + mgrSeCd 기준으로 관련 행 필터링
+		const relatedRows = gridData.filter(
+			item => item.mgrId === row.mgrId && item.mgrSeCd === row.mgrSeCd,
+		);
+
+		// mgrId 추출
+		const relatedIds = relatedRows.map(r => r.mgrId);
+
+		// 현재 체크된 행의 배열
+		const currentlyRowChecked = refMgrGrid.value.getCheckedRowItems();
+		const currentlyChecked =
+			currentlyRowChecked.map(row => row.item.mgrId) || [];
+
+		console.log('currentlyChecked =>', currentlyChecked);
+
+		let newChecked;
+		if (e.checked) {
+			// 체크된 경우 → 기존 체크 유지 + 관련 행 추가
+			newChecked = Array.from(new Set([...currentlyChecked, ...relatedIds]));
+		} else {
+			// 체크 해제된 경우 → 관련 행만 제거, 나머지 유지
+			newChecked = currentlyChecked.filter(id => !relatedIds.includes(id));
+		}
+		// 최종 체크 상태 적용
+		refMgrGrid.value.setCheckedRowsByValue('mgrId', newChecked);
+	});
+};
+</script>
+<style lang="scss" scoped>
+:deep(.aui-grid-row-background:has(.aui-grid-tree-leaf-icon)),
+:deep(.aui-grid-alternative-row-background:has(.aui-grid-tree-leaf-icon)) {
+	background-color: rgba(0, 0, 0, 0.03);
+}
+</style>
+<!--------------------------------------------------------------------
+File   : BLCtrtReg.vue
+Author : CJ Developer
+Desc   : Contract > Contract List > Register form
+---------------------------------------------------------------------->
+<template>
+	<div class="sideRight">
+		<div class="leftArea">
+			<div class="menu-container">
+				<div class="menu-name">
+					<template v-if="userRole === 'default' && isEdit && mode === REG">
+						<p>{{ t('LBL.REGCNT.001') }}</p>
+					</template>
+					<template v-else>
+						<template v-if="routeParam?.menuGb === 'approve'">
+							<p>{{ t('LBL.APRV.002') }}</p>
+						</template>
+						<template v-else>
+							<p>{{ t('LBL.CTRT.001') }}</p>
+						</template>
+						<p>/ {{ masterForm.ctrtGrpId }}</p>
+
+						<!-- <BBadge :icon="currentBadge.icon" :variant="currentBadge.variant">
+							{{ currentBadge.label }}
+						</BBadge> -->
+						<BBadge
+							:icon="STATUS_BADGES[masterForm.aprvSttsCd]?.icon"
+							:variant="STATUS_BADGES[masterForm.aprvSttsCd]?.variant"
+						>
+							{{
+								ctrtProgSttsCdList.find(
+									it => it.value === masterForm.ctrtPrgsSttsCd,
+								)?.label
+							}}
+						</BBadge>
+					</template>
+				</div>
+
+				<div class="menu-action">
+					<template v-if="userRole === 'default'">
+						<BButton
+							size="small"
+							:disabled="isLoading"
+							no-border
+							icon="ico-20-cancelBefore"
+							@click="onClickCancel"
+						>
+							{{ t('BTN.CNCL.001') }}
+						</BButton>
+
+						<BButton
+							v-if="[0, 1].includes(userStatus)"
+							auth="saveAuthYn"
+							size="small"
+							:disabled="isLoading"
+							no-border
+							icon="ico-20-save"
+							@click="onCLickSave"
+						>
+							{{ t('BTN.SAVE.001') }}
+						</BButton>
+
+						<BButton
+							auth="etcAuthYn1"
+							size="small"
+							:disabled="isLoading"
+							no-border
+							icon="ico-20-cirCheckSolid-red"
+							@click="onCLickCheck"
+						>
+							{{ t('BTN.SBMS.001') }}
+						</BButton>
+					</template>
+
+					<!-- Approver 대상 버튼 -->
+					<template v-else-if="userRole === 'approver'">
+						<!-- <BButton
+							auth="etcAuthYn2"
+							size="small"
+							:disabled="isLoading"
+							no-border
+							icon="ico-20-refeash"
+							@click="onClickPending"
+						>
+							{{ t('BTN.PEND.001') }}
+						</BButton> -->
+						<BButton
+							auth="etcAuthYn3"
+							size="small"
+							:disabled="isLoading"
+							no-border
+							icon="ico-20-ok"
+							@click="onClickApprove"
+						>
+							{{ t('BTN.APRV.001') }}
+						</BButton>
+						<BButton
+							auth="etcAuthYn4"
+							size="small"
+							:disabled="isLoading"
+							no-border
+							icon="ico-20-cirExclamSolid-red"
+							@click="onClickReject"
+						>
+							{{ t('BTN.REJECT.001') }}
+						</BButton>
+					</template>
+
+					<!-- 승인 이후 대상 버튼 -->
+					<!-- <template v-else-if="userRole === 'requester'"> -->
+					<template v-else>
+						<template v-if="!isEdit">
+							<BButton
+								v-if="[5, 6, 7, 8].includes(userStatus)"
+								auth="saveAuthYn"
+								size="small"
+								:disabled="isLoading"
+								no-border
+								icon="ico-20-save"
+								@click="onCLickSave"
+							>
+								{{ t('BTN.SAVE.001') }}
+							</BButton>
+
+							<BButton
+								v-if="[3, 5, 7, 8].includes(userStatus)"
+								auth="etcAuthYn5"
+								size="small"
+								:disabled="isLoading"
+								no-border
+								icon="ico-20-editPen"
+								@click="onClickEdit"
+							>
+								{{ t('BTN.MOD.001') }}
+							</BButton>
+							<template v-if="userStatus === 5">
+								<BButton
+									auth="etcAuthYn6"
+									size="small"
+									:disabled="isLoading"
+									no-border
+									icon="ico-20-error"
+									@click="onClickDeActive"
+								>
+									{{ t('BTN.DEACTV.001') }}
+								</BButton>
+								<BButton
+									auth="etcAuthYn5"
+									size="small"
+									:disabled="isLoading"
+									no-border
+									icon="ico-20-error"
+									@click="onClickTerminated"
+								>
+									{{ t('BTN.TERMNAT.001') }}
+								</BButton>
+							</template>
+						</template>
+						<BButton
+							v-if="userStatus === 7 && isEdit"
+							auth="saveAuthYn"
+							size="small"
+							:disabled="isLoading"
+							no-border
+							icon="ico-20-save"
+							@click="onCLickSave"
+						>
+							{{ t('BTN.SAVE.001') }}
+						</BButton>
+					</template>
+
+					<template v-if="[0].includes(userStatus) && userRole === 'viewer'">
+						<BButton
+							auth="etcAuthYn5"
+							size="small"
+							no-border
+							icon="ico-20-editPen"
+							:disabled="isLoading"
+							@click="onClickEditMode"
+						>
+							{{ t('BTN.MOD.001') }}
+						</BButton>
+					</template>
+
+					<template v-if="userRole !== 'default'">
+						<BButton
+							v-show="!isNewTab"
+							size="small"
+							:disabled="isLoading"
+							no-border
+							icon="ico-20-list"
+							@click="onClickMoveList"
+						>
+							{{ t('BTN.LIST.001') }}
+						</BButton>
+					</template>
+				</div>
+			</div>
+
+			<!-- 상단 영역 : default / Edit 상태일 경우만 Form 영역 노출 -->
+			<!-- <template v-if="userRole === 'default' && userStatus === 0"> -->
+			<template v-if="userRole === 'default' && isEdit">
+				<!-- Form 영역 -->
+				<BForm id="masterForm" ref="refForm" v-model="masterForm">
+					<BTableWrap>
+						<template #colgroup>
+							<col style="width: 200px" />
+							<col style="width: auto" />
+						</template>
+
+						<BTableRow>
+							<BTableCell :title="t('LBL.CTRTTP.001')">
+								<p class="fw-700">{{ contractTpNm }}</p>
+							</BTableCell>
+						</BTableRow>
+
+						<!-- Contract type이 'Licensing'일 경우만 노출 -->
+						<!-- <template v-if="contractType === 'Licensing'"> -->
+						<BTableRow>
+							<th class="label-cell" rowspan="2">
+								<span class="required">
+									{{ t('LBL.COMMONCODE.002') }}
+								</span>
+							</th>
+							<!-- <BTableCell :title="t('LBL.COMMONCODE.002')" required> -->
+							<BTableCell required>
+								<!-- Company name -->
+								<template
+									v-if="
+										Number(masterForm.ctrtVerVal) > 1 ||
+										Number(masterForm.aprovCtrtVerVal) > 1
+									"
+								>
+									{{ masterForm.licseCompCdNm }}
+								</template>
+								<template v-else>
+									<BSelect
+										id="licseCompCd"
+										v-model="masterForm.licseCompCd"
+										:placeholder="t('MSG.VAL.225', [t('LBL.COMMONCODE.002')])"
+										:message="{
+											normal: t('MSG.VAL.033', [t('MSG.CHCCTRT.015')]),
+											error: t('MSG.VAL.033', [t('MSG.CHCCTRT.015')]),
+										}"
+										search
+										@select="masterForm.licseCompNm = null"
+									>
+										<BOption
+											v-for="option in licseCompList"
+											:key="option.value"
+											:value="option.value"
+											:label="option.label"
+										/>
+									</BSelect>
+								</template>
+							</BTableCell>
+						</BTableRow>
+						<!-- </template> -->
+						<BTableRow>
+							<!-- <BTableCell :title="t('LBL.LICNM.001')"> -->
+							<BTableCell>
+								<template
+									v-if="
+										Number(masterForm.ctrtVerVal) > 1 ||
+										Number(masterForm.aprovCtrtVerVal) > 1
+									"
+								>
+									{{ masterForm.licseCompNm }}
+								</template>
+								<template v-else>
+									<BInput
+										id="licseCompNm"
+										v-model="masterForm.licseCompNm"
+										:message="{
+											error: t('MSG.VAL.228', [t('LBL.LICNM.001')]),
+										}"
+										:disabled="masterForm.licseCompCd !== null ? true : false"
+										:max-length="200"
+										size="small"
+										@input="masterForm.licseCompCd = null"
+									>
+									</BInput>
+								</template>
+							</BTableCell>
+						</BTableRow>
+
+						<!-- 계약유형이 MLIC(Marketing (Royalty))/MKT(Marketing)/CMKT(Marketing-Consultant)) 일때 보이게-->
+						<template v-if="contractType === 'Marketing'">
+							<BTableRow>
+								<BTableCell :title="t('LBL.GMIC.001')" required>
+									<!-- GMIC Code -->
+									<template
+										v-if="
+											routeForm?.aprovCtrtId !== null ||
+											Number(masterForm.ctrtVerVal > 1) ||
+											Number(masterForm.aprovCtrtVerVal) > 1
+										"
+									>
+										{{ masterForm.gbdgtCd }}
+									</template>
+									<template v-else>
+										<BInput
+											id="gbdgtCd"
+											v-model="masterForm.gbdgtCd"
+											:placeholder="t('MSG.VAL.225', [t('LBL.GMIC.001')])"
+											:validation="{ required: true }"
+											:message="{
+												normal: t('MSG.VAL.032', [t('MSG.CHCCTRT.017')]),
+												error: t('MSG.VAL.032', [t('MSG.CHCCTRT.017')]),
+											}"
+											size="small"
+											autocomplete="off"
+											no-label
+											readonly
+											search
+											@click="openPopupSearchGMIC"
+											@search="openPopupSearchGMIC"
+										/>
+									</template>
+								</BTableCell>
+							</BTableRow>
+						</template>
+
+						<BTableRow>
+							<BTableCell :title="t('LBL.CTRT.016')" required>
+								<!-- 계약 Request ID -->
+								<template
+									v-if="
+										routeForm?.aprovCtrtId === null &&
+										(Number(masterForm.ctrtVerVal > 1) ||
+											Number(masterForm.aprovCtrtVerVal) > 1)
+									"
+								>
+									<BButton
+										class="button-text"
+										size="small"
+										no-border
+										@click="onClickContractReqView"
+									>
+										{{ masterForm.ctrtReqId }}
+									</BButton>
+								</template>
+								<template v-else>
+									<BInput
+										id="ctrtReqId"
+										v-model="masterForm.ctrtReqId"
+										:placeholder="t('MSG.VAL.225', [t('LBL.CTRT.016')])"
+										:validation="{ required: true }"
+										:message="{
+											normal: t('MSG.VAL.033', [t('MSG.CHCCTRT.016')]),
+											error: t('MSG.VAL.033', [t('MSG.CHCCTRT.016')]),
+										}"
+										size="small"
+										autocomplete="off"
+										no-label
+										readonly
+										search
+										@click="openPopupRequestContract"
+										@search="openPopupRequestContract"
+									>
+									</BInput>
+								</template>
+							</BTableCell>
+						</BTableRow>
+
+						<BTableRow>
+							<BTableCell :title="t('LBL.VER.002')">
+								<div class="flex gap-8 align-center">
+									<template
+										v-if="userRole === 'default' && isEdit && mode === REG"
+									>
+										<p>1</p>
+									</template>
+									<template v-else>
+										<p>{{ masterForm.ctrtVerVal }}</p>
+									</template>
+								</div>
+							</BTableCell>
+						</BTableRow>
+					</BTableWrap>
+				</BForm>
+			</template>
+
+			<!-- 그 외 입력된 Data 노출 -->
+			<template v-else>
+				<BTableWrap>
+					<template #colgroup>
+						<col style="width: 200px" />
+						<col style="width: auto" />
+						<col style="width: 200px" />
+						<col style="width: auto" />
+					</template>
+
+					<BTableRow>
+						<BTableCell :title="t('LBL.CTRTTP.001')" value-span="3">
+							<p class="fw-700">{{ contractTpNm }}</p>
+						</BTableCell>
+					</BTableRow>
+
+					<!-- <template v-if="contractType === 'Licensing'"> -->
+					<BTableRow>
+						<BTableCell :title="t('LBL.COMMONCODE.002')" value-span="3">
+							{{ masterForm.licseCompCdNm || masterForm.licseCompNm }}
+						</BTableCell>
+					</BTableRow>
+					<!-- </template> -->
+
+					<template v-if="contractType === 'Marketing'">
+						<BTableRow>
+							<BTableCell :title="t('LBL.GMIC.001')" value-span="3">
+								{{ masterForm.gbdgtCd }}
+							</BTableCell>
+						</BTableRow>
+					</template>
+
+					<BTableRow>
+						<BTableCell :title="t('LBL.CTRT.017')">
+							{{ masterForm.ctrtGrpId }}
+						</BTableCell>
+
+						<BTableCell :title="t('LBL.STATUS.001')">
+							{{ masterForm.ctrtPrgsSttsNm }}
+						</BTableCell>
+					</BTableRow>
+
+					<BTableRow>
+						<BTableCell :title="t('LBL.CTRT.016')">
+							<BButton
+								class="button-text"
+								size="small"
+								no-border
+								@click="onClickContractReqView"
+							>
+								{{ masterForm.ctrtReqId }}
+							</BButton>
+						</BTableCell>
+						<BTableCell :title="t('LBL.GERPCUST.002')">
+							<template v-if="contractType === 'Licensing'">
+								<p v-if="commonUtils.gfn_isNotEmpty(masterForm?.custCd)">
+									{{ masterForm?.custCd }}
+									({{ masterForm?.custNm }})
+								</p>
+								<p v-else>-</p>
+							</template>
+						</BTableCell>
+					</BTableRow>
+
+					<BTableRow>
+						<BTableCell :title="t('LBL.CTRT.018')">
+							{{ masterForm.reqrNm }}
+						</BTableCell>
+
+						<BTableCell :title="t('LBL.REGDT.001')">
+							{{ masterForm.reqDttm }}
+						</BTableCell>
+					</BTableRow>
+
+					<BTableRow>
+						<BTableCell :title="t('LBL.VER.002')">
+							<!--   {{ masterForm.ctrtVerVal }} -->
+							<BSelect id="ctrtVerValSel" v-model="masterForm.ctrtVerValSel">
+								<BOption
+									v-for="(option, index) in masterForm.ctrtVerValList"
+									:key="index"
+									:value="option.ctrtVerVal"
+									:label="option.ctrtVerVal"
+									@select="
+										onSelectVerVal({
+											ctrtId: option.ctrtId,
+											ctrtVerVal: option.ctrtVerVal,
+											rowIndex: index,
+										})
+									"
+								/>
+							</BSelect>
+						</BTableCell>
+
+						<BTableCell :title="t('LBL.UPDTDT.002')">
+							{{ masterForm.modDttm }}
+						</BTableCell>
+					</BTableRow>
+				</BTableWrap>
+			</template>
+
+			<!-- Tab 영역 -->
+			<BTabs v-model="basicTab">
+				<BTab :title="t('LBL.CTRT.005')">
+					<!-- Contact info -->
+					<template v-if="contractType === 'Licensing'">
+						<Licensee
+							ref="refContactInfo"
+							v-model="ctrtForm.licseForm"
+							:field-info="masterForm"
+							:contract-type="contractType"
+							:user-status="userStatus"
+							:is-edit="isEdit"
+						/>
+						<!-- </template> -->
+					</template>
+					<template v-else>
+						<Marketing
+							ref="refContactInfo"
+							v-model="ctrtForm.mktForm"
+							:field-info="masterForm"
+							:contract-type="contractType"
+							:user-status="userStatus"
+							:is-edit="isEdit"
+						/>
+					</template>
+				</BTab>
+
+				<!-- Contract type이 'marketing'일 경우만 hide 처리 -->
+				<BTab :title="t('LBL.GRANT.001')" :hide="contractType === 'Marketing'">
+					<!-- Grant -->
+					<Grant
+						ref="refGrantInfo"
+						v-model="ctrtForm.grantForm"
+						v-model:schd-form="ctrtForm.schdForm"
+						v-model:rate-form="ctrtForm.rateForm"
+						v-model:attr-form="attrForm"
+						:stts-cd="ctrtProgSttsCdList"
+						:attr-list="ctrtAttrList"
+						:rylty-tp-list="ryltyTpList"
+						:search-form="searchForm"
+						:master-form="ctrtForm.licseForm"
+						:is-edit="isEdit"
+						:grant-save-form-chk="ctrtForm.grantSaveForm"
+						:grant-delete-list-chk="ctrtForm.grantDeleteList"
+						:rate-delete-list-chk="ctrtForm.rateDeleteList"
+						@update-grant-save-form="handelGrantSaveFormUpdate"
+						@update-grant-delete-list="handelGrantDeleteListUpdate"
+						@update-rate-delete-list="handelRateDeleteListUpdate"
+					/>
+				</BTab>
+
+				<!-- Contract type이 'marketing'일 경우만 hide 처리 -->
+				<BTab :title="t('LBL.MGR.001')" :hide="contractType === 'Marketing'">
+					<!-- MGR -->
+					<!-- Minimum Guarantee Rate -->
+					<MGR
+						ref="refMGRInfo"
+						v-model="ctrtForm.licseForm"
+						v-model:mgr-form="ctrtForm.mgrForm"
+						v-model:grid-data="ctrtForm.mgrDtlList"
+						:search-form="searchForm"
+						:stts-cd="ctrtProgSttsCdList"
+						:attr-list="ctrtAttrList"
+						:is-edit="isEdit"
+						:mgr-save-form-chk="ctrtForm.mgrSaveForm"
+						@update-setup="handelSetupUpdate"
+					/>
+				</BTab>
+
+				<BTab :title="t('LBL.CONTNT.001')">
+					<!-- Contract note -->
+					<Note
+						ref="refNoteInfo"
+						v-model:grid-data="ctrtForm.memoList"
+						:search-form="searchForm.memoList"
+						:is-edit-save="isEditSave"
+					/>
+				</BTab>
+			</BTabs>
+		</div>
+
+		<!-- 우측 컨트롤 영역 -->
+		<div class="rightArea">
+			<!-- 상단 영역 : requester / Rejected 상태일 경우만 Form 영역 노출 -->
+			<!-- <template v-if="userRole === 'requester' && userStatus === 3"> -->
+			<template v-if="userStatus === 3">
+				<!-- Approver -->
+				<BTitle :title="t('LBL.APRVNM.001')" />
+
+				<div class="flex gap-8 align-center">
+					<BIcon icon="ico-32-setPerson" />
+
+					<p class="fw-700">
+						{{
+							approverList.find(it => it.value === masterForm.aprvrId)?.label
+						}}
+					</p>
+				</div>
+
+				<ul class="list-title">
+					<li>
+						<p class="title">{{ t('LBL.DATE.001') }}</p>
+
+						<div class="text">{{ searchForm.ctrtReject?.rvwDttm }}</div>
+					</li>
+
+					<li>
+						<p class="title">{{ t('LBL.CTRT.008') }}</p>
+
+						<div class="text">
+							{{ searchForm.ctrtReject?.rjctRsn }}
+						</div>
+					</li>
+				</ul>
+
+				<hr class="hr mt-16 mb-16" />
+			</template>
+
+			<!-- Contract -->
+			<BTitle :title="t('LBL.CTRT.001')" />
+			<ul v-if="readContractFileList?.length" class="list-files">
+				<li v-for="(file, index) in readContractFileList" :key="index">
+					<div class="file-info">
+						<div class="name">{{ file.fileNm }}.{{ file.fextnNm }}</div>
+						<p v-if="file.regNm || file.regDttm" class="meta">
+							<span v-if="file.regNm">{{ file.regNm }}</span>
+							<template v-if="file.regNm && file.regDttm"> · </template>
+							<span v-if="file.regDttm">{{
+								formatFileRegDttm(file.regDttm)
+							}}</span>
+						</p>
+					</div>
+
+					<div class="button">
+						<BButton
+							only-icon
+							icon="ico-16-download"
+							@click="onFileSave(file)"
+						/>
+						<BButton
+							v-if="userRole === 'default' && isEdit"
+							only-icon
+							icon="ico-16-deleteFile"
+							@click="onFileDelete('CONTRACT', file, index)"
+						/>
+					</div>
+				</li>
+			</ul>
+
+			<hr class="hr mt-16 mb-16" />
+
+			<!-- File -->
+			<BTitle :title="t('LBL.FILE.006')" />
+			<ul v-if="readFileList?.length" class="list-files">
+				<li v-for="(file, index) in readFileList" :key="index">
+					<div class="name">{{ file.fileNm }}.{{ file.fextnNm }}</div>
+
+					<div class="button">
+						<BButton
+							only-icon
+							icon="ico-16-download"
+							@click="onFileSave(file)"
+						/>
+
+						<!-- 사용자가 기본값일 경우만 Delete 버튼 노출 -->
+						<BButton
+							v-if="isEditSave"
+							only-icon
+							icon="ico-16-deleteFile"
+							@click="onFileDelete('ADD', file, index)"
+						/>
+					</div>
+				</li>
+			</ul>
+			<ul v-if="fileAddList?.length" class="list-files">
+				<li v-for="(file, index) in fileAddList" :key="index">
+					<div class="name">{{ file.fileNm }}.{{ file.fextnNm }}</div>
+
+					<div class="button">
+						<BButton
+							v-if="isEditSave"
+							only-icon
+							icon="ico-16-deleteFile"
+							@click="onFileDelete('ADD', file, index)"
+						/>
+					</div>
+				</li>
+			</ul>
+
+			<!-- default / Edit 상태일 경우만 영역 노출 -->
+			<div v-if="isEditSave" class="flex justify-center mt-8">
+				<!-- Add File -->
+				<BFileUpload
+					class="btn-upload"
+					:file="fileAdd"
+					:file-info-list="fileAddList"
+					:read-info-list="readFileList"
+					:per-size="10"
+					:max-size="50"
+					:ext="'ppt|doc|xls|pptx|xlsx|docx|txt|jpg|gif|bmp|jpeg|pdf|tif|png|svg'"
+					multiple
+					no-label
+					no-input
+					btn-nm="Add File"
+					@update:file="fileAdd = $event"
+					@update:file-info-list="fileAddList = $event"
+				/>
+			</div>
+
+			<hr class="hr mt-16 mb-16" />
+
+			<!-- Approver -->
+			<BTitle :title="t('LBL.APRVNM.001')" />
+
+			<!-- default / Edit 상태일 경우만 영역 노출 -->
+			<div v-if="userRole === 'default' && isEdit">
+				<BMultiSearch
+					id="aprvrIds"
+					v-model="masterForm.aprvrIds"
+					placeholder="Select approver"
+					:validation="{ required: true }"
+					:message="{
+						normal: 'Please select approver.',
+						error: 'Please select approver.',
+					}"
+					:max-selection="1"
+					@select="val => (masterForm.aprvrId = val?.[0] ?? null)"
+				>
+					<BOption
+						v-for="option in selectAprvList"
+						:key="option.value"
+						:value="option.value"
+						:label="option.label"
+						no-label
+					>
+						<BCheck
+							:label="option.label"
+							:value="option.value"
+							:total="option.total"
+						/>
+					</BOption>
+				</BMultiSearch>
+			</div>
+
+			<!-- 그 외 리스트만 노출 -->
+			<div v-else class="badge-area">
+				<BBadge>
+					{{ approverList.find(it => it.value === masterForm.aprvrId)?.label }}
+				</BBadge>
+			</div>
+
+			<hr class="hr mt-16 mb-16" />
+
+			<!-- Properties -->
+			<BTitle :title="t('LBL.PRPTY.002')" />
+			<ul class="list-files">
+				<li
+					v-for="i in ctrtProperties?.length
+						? ctrtProperties
+						: [
+								{
+									ctrtAttrId: 'none',
+									ctrtAttrNm: t('LBL.NONE.001'),
+									actvYn: 'N',
+								},
+							]"
+					:key="i.ctrtAttrId"
+					:class="{ active: i.actvYn === 'Y' }"
+				>
+					<div class="name">{{ i.ctrtAttrNm }}</div>
+				</li>
+			</ul>
+
+			<hr class="hr mt-16 mb-16" />
+
+			<!-- Channels -->
+			<BTitle :title="t('LBL.CHNL.004')" />
+			<ul class="list-files">
+				<li
+					v-for="i in ctrtChannels?.length
+						? ctrtChannels
+						: [
+								{
+									ctrtAttrId: 'none',
+									ctrtAttrNm: t('LBL.NONE.001'),
+									actvYn: 'N',
+								},
+							]"
+					:key="i.ctrtAttrId"
+					:class="{ active: i.actvYn === 'Y' }"
+				>
+					<div class="name">{{ i.ctrtAttrNm }}</div>
+				</li>
+			</ul>
+
+			<hr class="hr mt-16 mb-16" />
+
+			<!-- Products -->
+			<BTitle :title="t('LBL.PRDCTS.001')" />
+			<ul class="list-files">
+				<li
+					v-for="i in ctrtProducts?.length
+						? ctrtProducts
+						: [
+								{
+									ctrtAttrId: 'none',
+									ctrtAttrNm: t('LBL.NONE.001'),
+									actvYn: 'N',
+								},
+							]"
+					:key="i.ctrtAttrId"
+					:class="{ active: i.actvYn === 'Y' }"
+				>
+					<div class="name">{{ i.ctrtAttrNm }}</div>
+				</li>
+			</ul>
+
+			<hr class="hr mt-16 mb-16" />
+
+			<!-- Territories -->
+			<BTitle :title="t('LBL.TERR.002')" />
+			<ul class="list-files">
+				<li
+					v-for="i in ctrtTerritories?.length
+						? ctrtTerritories
+						: [
+								{
+									ctrtAttrId: 'none',
+									ctrtAttrNm: t('LBL.NONE.001'),
+									actvYn: 'N',
+								},
+							]"
+					:key="i.ctrtAttrId"
+					:class="{ active: i.actvYn === 'Y' }"
+				>
+					<div class="name">{{ i.ctrtAttrNm }}</div>
+				</li>
+			</ul>
+		</div>
+	</div>
+
+	<!-- (팝업) Register contract view -->
+	<RegisterContractPop
+		ref="refPopupRegisterContract"
+		:contract-type="contractType"
+		:mst-form="masterForm"
+		:ctr-form="ctrtForm"
+		:srh-form="searchForm"
+		:cm-cds="cmCds"
+		:attr-map="attrMap"
+		:attr-form="attrForm"
+		:rylty-tp-list="ryltyTpList"
+		:is-expired-cd="isExpiredCd"
+		:stts-cd="ctrtProgSttsCdList"
+		@save="onPopupSaved"
+	/>
+
+	<!-- (팝업) Reason for reject -->
+	<ReasonRejectPop ref="refPopupReasonReject" @save="onSaveRejectComment" />
+
+	<!-- (팝업) GMIC  -->
+	<GlobalBudgetPop ref="refPopupSearchGMIC" @select="onSelectGMIC" />
+
+	<!-- (팝업) Request contract -->
+	<BLCtrtReqPop
+		ref="refPopupRequestContract"
+		@select-requestcontract="onSelectRequestContract"
+	/>
+</template>
+
+<script setup>
+import { isEqual, cloneDeep } from 'lodash-es';
+import apiCall from '@/plugins/apiCall';
+import commonUtils from '@brand/lib/utils/commonUtils';
+import contractUtils from '@/utils/contractUtils';
+import fileUtils from '@brand/lib/utils/fileUtils';
+import { useMessage } from '@brand/lib/composable/useMessage';
+
+import {
+	DRAFT,
+	REVIEW,
+	RESUBMISSION,
+	REJECTED,
+	DEACTIVATED,
+	ACTIVATED,
+	APPROVED,
+	LEGAL_REVIEW,
+	CANCELLED,
+	EXPIRED,
+	STATUS_BADGES,
+	TERMINATED,
+	SELLOFFPERIOD,
+} from '@/utils/constStatus';
+
+import RegisterContractPop from '@/views/ctrt/ctrtlst/popup/BLCtrtRegContractPop.vue';
+import ReasonRejectPop from '@/views/ctrt/ctrtlst/popup/BLCtrtReasonRejectPop.vue';
+import Licensee from '@/views/ctrt/ctrtlst/BLLicensee.vue';
+import Marketing from '@/views/ctrt/ctrtlst/BLMarketing.vue';
+//import Collaboration from '@/views/ctrt/ctrtlst/BLMarketingRyt.vue';
+import Grant from '@/views/ctrt/ctrtlst/BLGrant.vue';
+import MGR from '@/views/ctrt/ctrtlst/BLMGR.vue';
+import Note from '@/views/ctrt/ctrtlst/BLNote.vue';
+import GlobalBudgetPop from '@/components/ctrt/ctrt/BLGlobalBudgetPop.vue';
+import BLCtrtReqPop from '@/views/ctrt/ctrtlst/popup/BLCtrtReqPop.vue';
+
+const { t } = useI18n();
+const message = useMessage();
+const route = useRoute();
+const router = useRouter();
+
+const cmCds = await commonUtils.gfn_getMultiCmCd([
+	'CTRT_TP_CD',
+	'BASE_UNIT_SE_CD',
+	'BASE_PER_CD',
+	'APRV_STTS_CD',
+	'PER_SE_CD',
+	'RYLTY_CTGR_CD',
+	'MGR_TP_CD',
+	'MGR_CTGR_CD',
+	'RYLTY_SCHD_PER_CD',
+	'RYLTY_SCHD_UNIT_CD',
+	'MNPL_YN',
+	'USE_YN',
+	'CAL_BASE_MMDD',
+	'CRNCY_CD',
+	'CTRT_APRV_USER',
+	'CTRT_EXTR_COL',
+]);
+// 공통코드를 하위 컴포넌트에 제공
+provide('cmCds', cmCds);
+
+const { saveAuthYn } = commonUtils.gfn_getMenuAuth();
+const { g_userId, g_brndCd } = commonUtils.gfn_getUserInfo();
+
+//권한 조회
+const hasAuth = await contractUtils.getHasAuth();
+console.log('hasAuth =>', hasAuth);
+
+//권한별 계약유형코드 조회
+// const CTRT_TP_CD = await contractUtils.getContractTypeCd(
+// 	cmCds.CTRT_TP_CD,
+// 	hasAuth,
+// );
+
+const refContactInfo = ref(null);
+const refGrantInfo = ref(null);
+const refMGRInfo = ref(null);
+const refNoteInfo = ref(null);
+const REG = 'Register';
+const EDIT = 'Edit';
+const VIEW = 'VIEW';
+const licseCompList = ref([{ label: t('LBL.CHKNA.001'), value: null }]);
+const reqContractList = ref([]);
+const mode = ref(null);
+const routeParam = ref(null);
+const menuGb = ref(null);
+const isLoading = ref(true);
+// const role = ref('default');
+const isEdit = ref(false); // 수정여부
+// const REGISTER_MENU_ID = 'BL05030000';
+let REGISTER_MENU_ID = 'BL05040000';
+const REQUEST_MENU_ID = 'BL05020100';
+const editStatuses = [ACTIVATED, EXPIRED, SELLOFFPERIOD, REJECTED];
+const isNewTab = ref(false);
+
+const masterForm = ref({
+	ctrtId: null, //	계약ID
+	uprCtrtId: null, //	상위계약ID
+	ctrtGrpId: null, //	계약그룹ID
+	ctrtVerVal: 1.0, //	계약버전값
+	brndCd: null, //	브랜드코드
+	ctrtReqId: null, //	계약요청ID
+	ctrtReqIdNm: null, // 계약요청명
+	ctrtTmpltId: null, //	계약템플릿ID
+	ctrtTpCd: null, //	계약유형코드
+	licseCompCd: null, //	라이선시회사코드
+	gbdgtCd: null, //	글로벌예산코드
+	aprvrIds: [], //	승인자ID
+	aprvrId: null, //	승인자ID
+	reqrId: null, //	요청자ID
+	reqDttm: null, //	요청일시
+	ctrtNm: null, //	계약명
+	ctrtStrtDt: null, //	계약시작일자
+	ctrtEndDt: null, //	계약종료일자
+	ctrtPer: null, //	계약기간
+	ctrtPerMonth: null, // 계약기간(월)
+	ctrtPrgsSttsCd: null, //	계약진행상태코드
+	ctrtFileGrpNo: 0, //	계약파일그룹번호
+	atchFileGrpNo: 0, //	첨부파일그룹번호
+	aprovCtrtId: null, //	승인계약ID
+	aprovCtrtVerVal: null, //	계약버전값
+	updtCondCntn: null, //갱신조건내용
+	trmnCondCntn: null, //해지조건내용
+	ryltyRptSbmsYn: null, //로열티레포트제출여부
+
+	ctrtTpNm: null,
+	ctrtTpGb: null,
+	licseCompCdNm: null,
+	licseCompNm: null,
+	ctrtTmpltId: null,
+	licseCompCd: null, //라이선스회사코드
+	fileInfoList: [],
+	fieldInfoList: [],
+	overrideDefaults: null,
+	reqrNm: null,
+	aprvrNm: null,
+	custCd: null,
+	custNm: null,
+	ctrtVerValSel: null,
+	changeFields: null, //변경항목
+});
+
+const ctrtForm = ref({
+	licseForm: {
+		ctrtNm: null, //	계약명
+		ctrtStrtDt: null, //	계약시작일자
+		ctrtEndDt: null, //	계약종료일자
+		ctrtId: null, //	계약ID
+		ctrtVerVal: 1.0, //	계약버전값
+		ctrtTpCd: masterForm.value?.ctrtTpCd,
+		ctrtAddrNm: null, //	라이선시회사주소명
+		ctrtCrncyCd: null, //	계약통화코드
+		mnplYn: null, //	독점여부
+		ctrtPer: null, //	계약기간
+		ctrtPerUnitCd: null, //	계약기간단위코드
+		rptPerCd: null, //	레포트기간코드
+		rptDd: null, //	레포트일자일
+		trupPerCd: null, //	True-up기간코드
+		mgrPerCd: null, //	MGR기간코드
+		rptBaseMmdd: null, //	레포트기준일자월일
+		ddctBndCntn: null, //	공제한도내용
+		billadrAddrNm: null, //	청구지주소명
+		whtaxTxrt: null, //	원천세세율
+		vatTxrt: null, //	부가가치세세율
+		slofDcnt: null, //	매도일수
+		pymtDcnt: null, //	지급일수
+		ovrdAmtCntn: null, //	연체금액
+		cmsnCntn: null, //	커미션내용
+		mktSpndRt: null, //	마케팅지출비율
+		gdsAprvRvwDcnt: null, //	상품승인검토일수
+		initLicDt: null, //	초기라이선스일자
+		signDt: null, //	서명일자
+		lnchPlanDt: null, //	출시계획일자
+		lnchDt: null, //	출시일자
+		ryltyRptStrtDt: null, //	로열티레포트시작일자
+		lcadInvtRt: null, //	지역광고투자비율
+		pymtDd: null, //	지급일자일
+		ssnCntn: null, //	시즌내용
+		clctCntn: null, //	자산컬렉션내용
+		dstbCntn: null, //	물류내용
+		dsgnSvcFeeAmt: null, //	디자인서비스수수료금액
+		pytermCntn: null, //	지불조건내용
+		mktInvtAmt: null, //	마케팅투자금액
+		slRptPerCd: null, //	판매레포트기간코드
+		svcCntn: null, //	서비스내용
+		mnplRvlcoCntn: null, //	독점경쟁사내용
+		updtCondCntn: null, //갱신조건내용
+		trmnCondCntn: null, //	해지조건내용
+		actlTelno: null, //	전화번호
+		minShopOpenCntn: null, // 최소매장오픈내용
+		slsTrgtCntn: null, // 매출대상내용
+		mktPlanCntn: null, // 마케팅계획내용
+		jrsdCntn: null, // 관할권내용
+		minPtcpRqmtCntn: null, // 최소참가요구사항내용
+		ryltyRptSbmsYn: null, //로열티레포트제출여부
+		licseCompNm: null, // 라이선스회사명
+		rptPerNm: null,
+		ctrtBankNm: null, //Bank Detail-은행명
+		ctrtDpstrNm: null, //Bank Detail-예금주명
+		ctrtAcno: null, //Bank Detail-계좌번호
+		bankNm: null, //Optional-은행명
+		dpstrNm: null, //Optional-예금주명
+		actlAcno: null, //Optional-계좌번호
+		ctrtGrpId: masterForm.value?.ctrtGrpId, //	계약그룹ID
+	},
+	mktForm: {
+		ctrtNm: null, //	계약명
+		ctrtStrtDt: null, //	계약시작일자
+		ctrtEndDt: null, //	계약종료일자
+		ctrtId: null, //	계약ID
+		ctrtVerVal: 1.0, //	계약버전값
+		ctrtPer: null, //	계약기간
+		updtCondCntn: null, //갱신조건내용
+		trmnCondCntn: null, //	해지조건내용
+		erlyTrmnPrNotiCntn: null, //	조기해지사전통지내용
+		autoRenewCntn: null, //	자동리뉴얼내용
+		svcCntn: null, //	서비스내용
+		svcFeeCntn: null, //	서비스수수료내용
+		pytermCntn: null, //	지불조건내용
+		btrpExpCntn: null, //	출장경비내용
+		rmrtCntn: null, //	보수내용
+		annRtnrCntn: null, //	연간고정보수내용
+		rankBonusCntn: null, //	순위보너스내용
+		tnmtBonusCntn: null, //	토너먼트보너스내용
+		usrgtCntn: null, //	사용권내용
+		terrCntn: null, //	영토내용
+		ssnCntn: null, //	시즌내용
+		clctCntn: null, //	자산컬렉션내용
+		cpsdmgCntn: null, //	손해배상내용
+		expCntn: null, //	경비내용
+		usgCntn: null, //	용도내용
+		aprvPerCntn: null, //	승인기간내용
+		mnplRvlcoCntn: null, //	독점경쟁사내용
+		actlTelno: null, //	전화번호
+		ctrtBankNm: null, //Bank Detail-은행명
+		ctrtDpstrNm: null, //Bank Detail-예금주명
+		ctrtAcno: null, //Bank Detail-계좌번호
+		bankNm: null, //Optional-은행명
+		dpstrNm: null, //Optional-예금주명
+		actlAcno: null, //Optional-계좌번호
+		minPtcpRqmtCntn: null, // 최소참가요구사항내용
+		prdCntn: null, //	제품내용
+	},
+
+	grantSaveForm: [],
+	grantForm: {
+		ctrtId: masterForm.value.ctrtId, //	계약ID
+		ctrtVerVal: null, //	계약버전값
+		grntId: null, //	GRANTID
+		grntNm: null, //	GRANT명
+		grntStrtDt: null, //	GRANT시작일자
+		grntEndDt: null, //	GRANT종료일자
+		grntSttsCd: null, //	GRANT상태코드
+		useYn: null, //	사용여부
+		rowStatus: null,
+		tempId: null,
+	},
+
+	rateForm: {
+		ctrtId: masterForm.value.ctrtId, //	계약ID
+		ctrtVerVal: null, //	계약버전값
+		grntId: null, //	GRANTID
+		ryltyId: null, //	로열티ID
+		ryltyRt: null, //	로열티비율
+		ryltyTpCd: null, //	로열티유형코드
+		ryltyCtgrCd: null, //	로열티카테고리코드
+		ryltyStrtDt: null, //	로열티시작일자
+		ryltyEndDt: null, //	로열티종료일자
+		ryltyDesc: null, //	로열티명세
+		useYn: null, //	사용여부
+		properties: [],
+		products: [],
+		channels: [],
+		territories: [],
+		rowStatus: null,
+		grntTempId: null,
+	},
+	schdForm: [
+		{
+			ryltySchdId: null, // 로열티일정ID
+			ctrtId: masterForm.value.ctrtId, //	계약ID
+			ctrtVerVal: null, //	계약버전값
+			ryltyId: null, //	RATEID
+			grntId: null, //	GRANTID
+			rateTpCd: null, //	RATE유형코드
+			rateStrtDt: null, //	RATE시작일자
+			rateEndDt: null, //	RATE종료일자
+			baseUnitSeCd: null, //	기준단위구분코드
+			basePerCd: null, //	기준기간코드
+			rateAmt: null, //	RATE금액
+			rateRt: null, //	RATE비율
+			useYn: 'Y', //	사용여부
+		},
+	],
+
+	grantList: [
+		{
+			ctrtId: masterForm.value.ctrtId, //	계약ID
+			ctrtVerVal: null, //	계약버전값
+			grntId: null, //	GRANTID
+			grntNm: null, //	GRANT명
+			grntStrtDt: null, //	GRANT시작일자
+			grntEndDt: null, //	GRANT종료일자
+			grntSttsCd: null, //	GRANT상태코드
+			useYn: null, //	사용여부
+			rowStatus: null,
+		},
+	],
+	mgrSaveForm: [],
+	mgrForm: {
+		ctrtId: masterForm.value.ctrtId, //	계약ID
+		ctrtVerVal: null, //	계약버전값
+		mgrId: null, //	MGRID
+		mgrNm: null, //	MGR명
+		mgrSeCd: 'GUA', //	MGR구분코드
+		mgrCtgrCd: 'RYT', // MGR카테고리코드
+		mgrTamt: null, //	MGR총금액
+		mgrPerTamt: null, //	MGR기간총금액
+		mgrStrtDt: null, //	MGR시작일자
+		mgrEndDt: null, //	MGR종료일자
+		mgrSttsCd: null, //	MGR상태코드
+		useYn: null, //	사용여부
+		properties: [],
+		products: [],
+		channels: [],
+		territories: [],
+		firstRptPrd: null,
+		firstYear: null,
+		terms: null,
+		installFreq: null,
+		guaranteeType: 'A',
+		crossCollYears: 'N',
+		hData: '',
+		hYear: null,
+		insGb: null,
+		rowStatus: null,
+		mgrDtlList: [
+			{
+				ctrtId: null, //	계약ID
+				ctrtVerVal: null, //	계약버전값
+				mgrId: null, //	MGRID
+				mgrSeCd: null, //	MGR구분코드
+				mgrCtgrCd: null, // MGR카테고리코드
+				mgrSn: null, //	MGR순번
+				mgrNm: null, //	MGR명
+				mgrAcumAmt: null, //	MGR누적금액
+				mgrPerAmt: null, //	MGR기간금액
+				mgrPerStrtDt: null, //	MGR기간시작일자
+				mgrPerEndDt: null, //	MGR기간종료일자
+				invcDt: null, //	송장일자
+				useYn: null, //	사용여부
+				id: null,
+				unit: null,
+				year: null,
+				insGb: null,
+				rowStatus: null,
+			},
+		],
+	},
+
+	mgrDtlList: [
+		{
+			ctrtId: null, //	계약ID
+			ctrtVerVal: null, //	계약버전값
+			mgrId: null, //	MGRID
+			mgrSeCd: null, //	MGR구분코드
+			mgrCtgrCd: null, // MGR카테고리코드
+			mgrSn: null, //	MGR순번
+			mgrNm: null, //	MGR명
+			mgrAcumAmt: null, //	MGR누적금액
+			mgrPerAmt: null, //	MGR기간금액
+			mgrPerStrtDt: null, //	MGR기간시작일자
+			mgrPerEndDt: null, //	MGR기간종료일자
+			invcDt: null, //	송장일자
+			useYn: null, //	사용여부
+			id: null,
+			unit: null,
+			year: null,
+			insGb: null,
+			rowStatus: null,
+		},
+	],
+	memoList: [
+		{
+			ctrtId: null, //	계약ID
+			wrtDttm: null, //	작성일시
+			readWrtDttm: null, //	작성일시
+			wrtrId: null, //	작성자ID
+			ttlNm: null, //	제목명
+			memoCntn: null, //	메모내용
+			rowStatus: null,
+		},
+	],
+	grantDeleteList: [],
+	rateDeleteList: [],
+});
+//속성조회 Form
+const attrForm = ref({
+	properties: [],
+	products: [],
+	channels: [],
+	territories: [],
+});
+//GMIC code
+const gbdgtCdList = ref([]);
+
+const routeForm = ref({ ...masterForm });
+const initForm = ref({ ...ctrtForm });
+const refForm = ref(null);
+const ctrtProgSttsCdList = ref([]);
+const isEditSave = ref(true);
+const isExpiredCd = ref([]);
+const approveId = ref([]);
+const selectAprvList = ref([]);
+
+/*
+	페이지 진입 시 화면 처리
+	// contractType
+	default : 기본
+	Licensing
+	marketing : Marketing(테니스 선수, 에이전시 등 마케팅 관련)
+	
+	// 사용자
+	default : 기본
+	requester : Requester 대상
+	approver : Approver 대상
+
+	// 상태
+	Draft : 0
+	Under review : 1
+	Approved : 2
+	Approved with comments : 3
+	Resubmission required : 4
+	Rejected : 5
+	Deactivated : 6
+	Under legal review : 7
+
+*/
+/***************************
+ * Form
+ ***************************/
+// 현재 페이지 사용자에 따라 화면 변경
+const userRole = ref('default');
+const orgUserRole = ref('');
+const orgUserStatus = ref(0);
+
+// 현재 페이지 상태값 설정
+const userStatus = ref(0);
+const statusMap = {
+	S01: { sttsCd: DRAFT, userStatus: 0 }, // Draft
+	S05: { sttsCd: RESUBMISSION, userStatus: 1 }, // Resubmission required
+	S02: { sttsCd: REVIEW, userStatus: 2 }, // Under review
+	S06: { sttsCd: REJECTED, userStatus: 3 }, // Rejected
+	S03: { sttsCd: APPROVED, userStatus: 4 }, // Approved
+	R03: { sttsCd: ACTIVATED, userStatus: 5 }, // Activated
+	S07: { sttsCd: DEACTIVATED, userStatus: 6 }, // Inactivated
+	R09: { sttsCd: CANCELLED, userStatus: 6 }, // Cancelled
+	S08: { sttsCd: LEGAL_REVIEW, userStatus: 6 }, // Under Legal Review
+	R02: { sttsCd: EXPIRED, userStatus: 7 }, // Expired
+	R04: { sttsCd: SELLOFFPERIOD, userStatus: 8 }, // Sell of Period
+	R06: { sttsCd: TERMINATED, userStatus: 9 }, // Terminated
+};
+
+// 현재 페이지 계약 유형
+const contractType = ref('Licensing');
+const contractTpNm = ref(null);
+
+// tab default
+const basicTab = ref(0);
+
+// (팝업) Register contract view
+const refPopupRegisterContract = ref(null);
+// (팝업) Reason for reject
+const refPopupReasonReject = ref(null);
+// (팝업) Search GMIC code
+const refPopupSearchGMIC = ref(null);
+// (팝업) Request contract
+const refPopupRequestContract = ref(null);
+
+//GMIC code 조회
+const openPopupSearchGMIC = () => {
+	refPopupSearchGMIC.value?.open();
+};
+
+//선택된 GMIC code
+const onSelectGMIC = item => {
+	// console.log('onSelectGMIC=>', item);
+	gbdgtCdList.value = Array.isArray(item) ? item : [item];
+
+	masterForm.value.gbdgtCd = gbdgtCdList.value
+		.map(v => `(${v.gbdgtCd})${v.gbdgtNm}`)
+		.join(',');
+};
+
+//요청 계약 팝업 조회
+const openPopupRequestContract = () => {
+	const param = {
+		ctrtTpCd: masterForm.value.ctrtTpCd,
+		licseCompCd: masterForm.value.licseCompCd,
+	};
+	refPopupRequestContract.value?.openPopup(param);
+};
+//선택된 요청 계약
+const onSelectRequestContract = item => {
+	masterForm.value.ctrtReqId = item.ctrtReqId;
+};
+
+//저장 전 Validation 체크
+async function validateCheck(flag) {
+	if (isEdit.value === false) return true;
+
+	if (refForm.value) {
+		console.log('refForm validation getFields =>', refForm.value?.getFields());
+		if (!refForm.value?.onValidate()) {
+			console.log('refForm validation failed');
+			return false;
+		}
+	}
+
+	if (
+		masterForm.value.licseCompCd == null &&
+		(masterForm.value.licseCompNm == null || masterForm.value.licseCompNm == '')
+	) {
+		message.showAlert({
+			message: t('MSG.VAL.228', [t('LBL.LICNM.002')]), // 'Please select the Licensee Company.',
+		});
+		return false;
+	}
+
+	if (refContactInfo.value) {
+		//SAVE 버튼 클릭시
+		if (flag === 1) {
+			if (!refContactInfo.value?.onSaveValidate()) {
+				console.log('refContactInfo validation failed');
+				return false;
+			}
+		} else {
+			if (!refContactInfo.value?.onValidate()) {
+				console.log('refContactInfo validation failed');
+				return false;
+			}
+		}
+	}
+
+	if (refMGRInfo.value) {
+		if (!refMGRInfo.value?.onValidate()) {
+			console.log('refMGRInfo validation failed');
+			return false;
+		}
+	}
+	if (refNoteInfo.value) {
+		if (!refNoteInfo.value?.onValidate()) {
+			console.log('refNoteInfo validation failed');
+			return false;
+		}
+	}
+	if (masterForm.value.aprvrId == null) {
+		message.showAlert({
+			message: t('MSG.VAL.068', [t('LBL.APRVNM.001')]),
+		});
+		return false;
+	}
+
+	return true;
+}
+
+// Save
+const onCLickSave = async () => {
+	console.log('onCLickSave');
+
+	if ((await onPreSave(1)) === false) {
+		return;
+	}
+
+	// 진행 상태가 Activated, Expired, Sell-off period 이면서 Edit 상태일 경우 진행상태를 Draft로 변경하여 저장, 그 외에는 기존 진행상태 유지
+	let ctrtPrgsSttsCd = null;
+	if (
+		mode.value === REG ||
+		(editStatuses.includes(masterForm.value.aprvSttsCd) && isEdit.value)
+	) {
+		ctrtPrgsSttsCd = DRAFT;
+	} else {
+		ctrtPrgsSttsCd = masterForm.value.ctrtPrgsSttsCd; // 기존 진행상태 유지
+	}
+
+	// 1. 저장 처리
+	const isSaved = await ctrtSave(ctrtPrgsSttsCd);
+	if (!isSaved) return;
+
+	// 2. 저장 후 메뉴 이동하지 않고 재조회
+	moveAfterConfirm();
+};
+
+// Check & request
+const onCLickCheck = async () => {
+	console.log('onCLickCheck');
+
+	if ((await onPreSave(2)) === false) {
+		return;
+	}
+
+	const exfiredCd = [EXPIRED, TERMINATED];
+	isExpiredCd.value = ctrtProgSttsCdList.value
+		.filter(
+			it =>
+				exfiredCd.includes(it.APRV_STTS_CD) &&
+				!exfiredCd.includes(it.CTRT_PRGS_STTS_CD),
+		)
+		.map(it => it.CTRT_PRGS_STTS_CD);
+
+	// Check & request 팝업
+	if (refPopupRegisterContract.value) {
+		refPopupRegisterContract.value.openPopup();
+	}
+};
+
+// key와 코드 맵핑
+const codeMap = {
+	ctrtCrncyCd: cmCds.CRNCY_CD,
+	mnplYn: cmCds.MNPL_YN,
+	trupPerCd: cmCds.BASE_PER_CD,
+	mgrPerCd: cmCds.BASE_PER_CD,
+	ctrtPerUnitCd: cmCds.PER_SE_CD,
+	rptPerCd: cmCds.PER_SE_CD,
+	slRptPerCd: cmCds.PER_SE_CD,
+};
+// 코드명 가져오기
+const getLabel = (codeList, value) => {
+	if (Array.isArray(value)) {
+		return value
+			.map(v => codeList?.find(it => it.value === v)?.label ?? v)
+			.join(', ');
+	}
+
+	return codeList?.find(it => it.value === value)?.label ?? value ?? 'N/A';
+};
+
+// 저장전 처리
+const mgrGridData = ref([]);
+const grntGridData = ref([]);
+const rateGridData = ref([]);
+const onPreSave = async flag => {
+	console.log('onPreSave');
+
+	if ((await validateCheck(flag)) === false) {
+		return false;
+	}
+
+	// 변경항목 체크
+	let changeData = {};
+
+	// if (!isEqual(ctrtForm.value, initForm.value)) {
+	// 	changeData = {
+	// 		...changeData,
+	// 		...getChangedFields(ctrtForm.value, initForm.value),
+	// 	};
+	// }
+
+	if (
+		!isEqual(
+			normalize(ctrtForm.value.licseForm),
+			normalize(orgForm.value?.ctrtLicseMst),
+		)
+	) {
+		changeData = {
+			...changeData,
+			...getChangedFields(
+				normalize(ctrtForm.value.licseForm),
+				normalize(orgForm.value?.ctrtLicseMst),
+			),
+		};
+	}
+
+	if (
+		!isEqual(
+			normalize(orgForm.value?.ctrtMktMst),
+			normalize(ctrtForm.value.mktForm),
+		)
+	) {
+		changeData = {
+			...changeData,
+			...getChangedFields(
+				normalize(ctrtForm.value.mktForm),
+				normalize(orgForm.value?.ctrtMktMst),
+			),
+		};
+	}
+
+	// console.log('changeData =>', changeData);
+
+	const changeText = Object.entries(changeData)
+		.map(([key, value]) => {
+			const keyNm =
+				cmCds.CTRT_EXTR_COL.find(it => it.rmrk1 === key)?.label ?? key;
+
+			const codeList = codeMap[key];
+
+			const initial = getLabel(codeList, value.initial);
+			const current = getLabel(codeList, value.current);
+
+			return `${keyNm}
+				before : ${initial}
+				after : ${current}`;
+		})
+		.join('\n');
+
+	console.log('changeText =>', changeText);
+	masterForm.value.changeFields = changeText;
+
+	masterForm.value.ctrtTpGb = contractType.value;
+	if (contractType.value == 'Licensing') {
+		masterForm.value.ctrtStrtDt = ctrtForm.value.licseForm.ctrtStrtDt;
+		masterForm.value.ctrtEndDt = ctrtForm.value.licseForm.ctrtEndDt;
+		masterForm.value.ctrtNm = ctrtForm.value.licseForm.ctrtNm;
+		masterForm.value.updtCondCntn = ctrtForm.value.licseForm.updtCondCntn;
+		masterForm.value.trmnCondCntn = ctrtForm.value.licseForm.trmnCondCntn;
+		masterForm.value.ryltyRptSbmsYn = ctrtForm.value.licseForm.ryltyRptSbmsYn;
+		if (masterForm.value.ctrtTpCd === 'LIC') {
+			masterForm.value.ryltyRptSbmsYn = 'Y';
+		}
+		ctrtForm.value.licseForm.rptPerNm = cmCds.PER_SE_CD.find(
+			item => item.value === ctrtForm.value?.licseForm?.rptPerCd,
+		)?.label;
+	} else {
+		masterForm.value.ctrtStrtDt = ctrtForm.value.mktForm.ctrtStrtDt;
+		masterForm.value.ctrtEndDt = ctrtForm.value.mktForm.ctrtEndDt;
+		masterForm.value.ctrtNm = ctrtForm.value.mktForm.ctrtNm;
+		masterForm.value.updtCondCntn = ctrtForm.value.mktForm.updtCondCntn;
+		masterForm.value.trmnCondCntn = ctrtForm.value.mktForm.trmnCondCntn;
+	}
+	masterForm.value.fileContractList = [...readContractFileList.value];
+	masterForm.value.fileAddList = [...readFileList.value, ...fileAddList.value];
+	masterForm.value.ctrtTpNm = cmCds.CTRT_TP_CD.find(
+		item => item.value === masterForm.value.ctrtTpCd,
+	)?.label;
+	masterForm.value.licseCompCdNm =
+		licseCompList.value.find(
+			item => item.value === masterForm.value.licseCompCd,
+		)?.label ?? masterForm.value.licseCompCdNm;
+	masterForm.value.aprvrNm = approverList.value.find(
+		item => item.value === masterForm.value.aprvrId,
+	)?.label;
+	masterForm.value.ctrtReqIdNm = reqContractList.value.find(
+		item => item.value === masterForm.value.ctrtReqId,
+	)?.label;
+
+	if (refMGRInfo.value) {
+		mgrGridData.value = refMGRInfo.value?.onGetChgData();
+		ctrtForm.value.mgrDtlList = refMGRInfo.value?.onGetAllData();
+	}
+
+	if (refGrantInfo.value) {
+		const changedGrRows = refGrantInfo.value?.onGetGrantChgData();
+		grntGridData.value = changedGrRows.filter(({ grntId }) => grntId); // undefined, null, '' 모두 걸러짐, 신규는 Form으로 저장
+
+		const changedRows = refGrantInfo.value?.onGetRateChgData();
+		rateGridData.value = changedRows
+			.map(({ rowStatus, ctrtId, ctrtVerVal, grntId, ryltyId }) => ({
+				rowStatus,
+				ctrtId,
+				ctrtVerVal,
+				grntId,
+				ryltyId,
+			}))
+			.filter(({ ryltyId }) => ryltyId); // undefined, null, '' 모두 걸러짐, 신규는 Form으로 저장
+
+		ctrtForm.value.grantList = refGrantInfo.value?.onGetGrantAllData();
+		// ctrtForm.value.rateList = refGrantInfo.value?.onGetRateChgData();
+	}
+
+	// 계약기간 계산
+	const endDt = masterForm.value?.ctrtEndDt.substring(0, 10);
+	const strtDt = masterForm.value?.ctrtStrtDt.substring(0, 10);
+	const contractPeriod = contractUtils.formatContractPeriod(strtDt, endDt);
+	masterForm.value.ctrtPer = contractPeriod[2]; // 계약기간(월);
+	masterForm.value.ctrtPerMonth = contractPeriod[2]; // 계약기간(월)
+	return true;
+};
+
+// S06 : Reject
+const onClickReject = () => {
+	console.log('onClickReject');
+	refPopupReasonReject.value?.openPopup();
+};
+
+// Edit
+const onClickEdit = async () => {
+	console.log('onClickEdit');
+
+	//진행 상태 체크
+	if (!(await getCtrtStatusCheck())) {
+		return;
+	}
+
+	// 미처리된 수정계약 존재 여부 체크
+	const cnt = await getUnProcessCtrtCnt();
+	if (cnt > 0) {
+		message.showAlert({ message: t('MSG.CHCCTRT.021') });
+		return;
+	}
+
+	//Approver 셋팅
+	if (approveId?.value[0] == null) {
+		selectAprvList.value = cmCds.CTRT_APRV_USER?.filter(
+			item => item.rmrk1 === masterForm.value?.ctrtTpCd,
+		).map(item => {
+			return {
+				value: item.rmrk2, // userId
+				label: item.label,
+			};
+		});
+		approveId.value = selectAprvList.value?.[0]?.value
+			? [selectAprvList.value[0].value]
+			: [];
+	}
+
+	message.showConfirm({
+		message: t('MSG.CTRTEDIT.001'), // 현 계약을 수정하시겠습니까?
+		onConfirm: () => {
+			console.log('onConfirm');
+			orgUserRole.value = userRole.value;
+			orgUserStatus.value = userStatus.value;
+			isEdit.value = true;
+			userRole.value = 'default';
+			userStatus.value = 0; // Draft
+			basicTab.value = 0;
+			if (editStatuses.includes(masterForm.value.aprvSttsCd)) {
+				//진행 상태가 Activated, Expired, Sell-off period 이면서 edit버튼 클릭시 버전 release처리
+				masterForm.value.aprovCtrtId = masterForm.value.ctrtId;
+				masterForm.value.aprovCtrtVerVal =
+					Math.round((Number(masterForm.value.ctrtVerVal) + 0.01) * 100) / 100;
+				masterForm.value.aprvrIds = [...approveId.value]; // 배열 복사
+				masterForm.value.aprvrId = approveId.value[0] ?? null;
+			} else {
+				masterForm.value.aprovCtrtId = null;
+				masterForm.value.aprovCtrtVerVal = null;
+				ctrtForm.value.licseForm.ctrtVerVal = masterForm.value.ctrtVerVal;
+			}
+		},
+		onCancel: () => {
+			console.log('onCancel');
+		},
+	});
+};
+
+// Edit Mode 전환용
+const onClickEditMode = async () => {
+	isEdit.value = true;
+	userRole.value = 'default';
+};
+
+// 'R03' : Activate
+const onClickApprove = () => {
+	console.log('onClickApprove');
+	ctrtProgSttsSave(ACTIVATED);
+};
+
+// 'S07' : (Deactivated)
+const onClickDeActive = async () => {
+	console.log('onClickDeActive');
+
+	//진행 상태 체크
+	if (!(await getCtrtStatusCheck())) {
+		return;
+	}
+
+	message.showConfirm({
+		message: t('MSG.CTRTINACT.001'), // 현 계약을 deActive하시겠습니까?
+		onConfirm: () => {
+			console.log('onConfirm');
+			ctrtProgSttsSave(DEACTIVATED);
+		},
+		onCancel: () => {
+			console.log('onCancel');
+		},
+	});
+};
+
+// 'R06' : Terminate
+const onClickTerminated = async () => {
+	console.log('onClickTerminated');
+
+	//진행 상태 체크
+	if (!(await getCtrtStatusCheck())) {
+		return;
+	}
+
+	message.showConfirm({
+		message: t('MSG.CTRTTERM.001'), // 현 계약을 terminate하시겠습니까?
+		onConfirm: () => {
+			console.log('onConfirm');
+			ctrtProgSttsSave(TERMINATED);
+		},
+		onCancel: () => {
+			console.log('onCancel');
+		},
+	});
+};
+
+// 데이타 정규화
+const normalize = value => {
+	if (value == null) return {};
+
+	if (
+		typeof value === 'object' &&
+		!Array.isArray(value) &&
+		Object.keys(value).length === 0
+	) {
+		return {};
+	}
+
+	return value;
+};
+
+// cancel
+const onClickCancel = () => {
+	console.log('onClickCancel');
+	// !isEqual(orgForm.value?.ctrtMst, masterForm.value) ||
+	if (
+		!isEqual(ctrtForm.value, initForm.value) ||
+		(contractType.value == 'Lecensing' &&
+			!isEqual(
+				normalize(orgForm.value?.ctrtLicseMst),
+				normalize(ctrtForm.value.licseForm),
+			)) ||
+		(contractType.value == 'Marketing' &&
+			!isEqual(
+				normalize(orgForm.value?.ctrtMktMst),
+				normalize(ctrtForm.value.mktForm),
+			)) ||
+		refMGRInfo.value?.onGetChgData()?.length > 0 ||
+		refGrantInfo.value?.onGetGrantChgData()?.length > 0 ||
+		refGrantInfo.value?.onGetRateChgData()?.length > 0 ||
+		!isEqual(orgForm.value?.memoList, ctrtForm.value.memoList) ||
+		refNoteInfo.value?.onGetNoteGridData()?.length > 0 ||
+		fileAddList.value?.length > 0 ||
+		fileDelList.value?.length > 0
+	) {
+		message.showConfirm({
+			message: t('MSG.COM.014'), //'You have entered it. Are you sure you want to cancel?',
+			onConfirm: () => {
+				setReStroeOrigin(1);
+			},
+			onCancel: () => {},
+		});
+	} else {
+		setReStroeOrigin(2);
+	}
+};
+
+// 목록으로 이동
+const onClickMoveList = () => {
+	console.log('onClickMoveList');
+
+	if (
+		!isEqual(ctrtForm.value, initForm.value) ||
+		!isEqual(orgForm.value?.ctrtMst, masterForm.value) ||
+		(contractType.value == 'Lecensing' &&
+			!isEqual(
+				normalize(orgForm.value?.ctrtLicseMst),
+				normalize(ctrtForm.value.licseForm),
+			)) ||
+		(contractType.value == 'Marketing' &&
+			!isEqual(
+				normalize(orgForm.value?.ctrtMktMst),
+				normalize(ctrtForm.value.mktForm),
+			)) ||
+		refMGRInfo.value?.onGetChgData()?.length > 0 ||
+		refGrantInfo.value?.onGetGrantChgData()?.length > 0 ||
+		refGrantInfo.value?.onGetRateChgData()?.length > 0 ||
+		!isEqual(orgForm.value?.memoList, ctrtForm.value.memoList) ||
+		refNoteInfo.value?.onGetNoteGridData()?.length > 0 ||
+		fileAddList.value?.length > 0 ||
+		fileDelList.value?.length > 0
+	) {
+		message.showConfirm({
+			message: t('MSG.COM.002'), // 수정 중인 내용이 있습니다. 저장하지않고 계속하시겠습니까?
+			onConfirm: () => {
+				// 목록 화면 open
+				moveMenuConfirm();
+			},
+			onCancel: () => {},
+		});
+	} else {
+		moveMenuConfirm();
+	}
+};
+
+//계약 요청 화면으로 이동
+const onClickContractReqView = () => {
+	commonUtils.gfn_moveMenuById(
+		REQUEST_MENU_ID,
+		{
+			ctrtReqId: masterForm.value?.ctrtReqId,
+			serchGb: hasAuth,
+		},
+		{ isOpenNewWindow: true },
+	);
+};
+
+//버전을 선택했을 때  재조회
+const onSelectVerVal = async ({ ctrtId, ctrtVerVal, rowIndex }) => {
+	console.log('onSelectVerVal =>', { ctrtId, ctrtVerVal, rowIndex });
+	masterForm.value.ctrtId = ctrtId;
+	masterForm.value.ctrtVerVal = ctrtVerVal;
+	await resetForm(1);
+};
+
+//라이선시 회사 조회
+async function getLicseCompList() {
+	licseCompList.value = [{ label: t('LBL.CHKNA.001'), value: null }];
+	const licseRes = await apiCall.get(
+		'LIC_API/lic/ctrt/ctrtreq/searchComp',
+		{ brndCd: g_brndCd, serchGb: hasAuth[0] },
+		{ loader: true },
+	);
+
+	licseCompList.value = [
+		...licseCompList.value,
+		...licseRes.data.data.map(item => ({
+			label: item.licseCompNm,
+			value: item.licseCompCd,
+		})),
+	];
+
+	return licseCompList.value;
+}
+
+// 요청 계약 목록 데이터 조회
+const getReqCtrtList = async () => {
+	reqContractList.value = await apiCall
+		.get(
+			'LIC_API/lic/ctrt/ctrtlst/searchReqCtrtList',
+			{
+				ctrtTpCd: masterForm.value.ctrtTpCd,
+			},
+			{
+				loader: true,
+			},
+		)
+		.then(res => {
+			return res.data.data.map(data => {
+				data.label = data.reqCtrtNm;
+				data.value = data.ctrtReqId;
+				return data;
+			});
+		});
+};
+
+/**
+ * 계약진행상태코드 조회
+ */
+async function getCtrtProgSttsCdList() {
+	ctrtProgSttsCdList.value = await apiCall
+		.get(
+			'LIC_API/lic/ctrt/ctrtlst/searchProgSttsCd',
+			{
+				brndCd: g_brndCd,
+			},
+			{ loader: true },
+		)
+		.then(res => {
+			return res.data.data.map(data => {
+				data.label = data.CTRT_PRGS_STTS_NM;
+				data.value = data.CTRT_PRGS_STTS_CD;
+				return data;
+			});
+		});
+}
+
+/**
+ * 로열티 유형 조회
+ */
+const ryltyTpList = ref([]);
+async function getRyltyTp() {
+	ryltyTpList.value = await apiCall
+		.get(
+			'LIC_API/lic/ctrt/ctrtlst/searchRoyaltyTp',
+			{
+				actvYn: 'Y',
+			},
+			{},
+		)
+		.then(res => {
+			return res.data.data.map(data => {
+				data.label = data.ryltyTpNm;
+				data.value = data.ryltyTpCd;
+				return data;
+			});
+		});
+}
+
+/**
+ * 계약 속성 조회
+ */
+const ctrtAttrList = ref([]);
+const Properties = ref([]);
+const Products = ref([]);
+const Channels = ref([]);
+const Territories = ref([]);
+const attrMap = ref(null);
+async function getCtrtAttr() {
+	ctrtAttrList.value = await apiCall
+		.get(
+			'LIC_API/lic/ctrt/ctrtlst/searchCtrtAttr',
+			{
+				actvYn: 'Y',
+			},
+			{},
+		)
+		.then(res => {
+			return res.data.data.map(data => {
+				data.label = data.ATTR_NM;
+				data.value = data.ATTR_ID;
+				return data;
+			});
+		});
+
+	Properties.value = ctrtAttrList.value?.filter(item => item.ATTR_GB === 'PRP');
+	Products.value = ctrtAttrList.value?.filter(item => item.ATTR_GB === 'PRD');
+	Channels.value = ctrtAttrList.value?.filter(item => item.ATTR_GB === 'CHN');
+	Territories.value = ctrtAttrList.value?.filter(
+		item => item.ATTR_GB === 'TER',
+	);
+
+	const aMap = computed(() => {
+		return ctrtAttrList.value.reduce((map, attr) => {
+			map[attr.ATTR_ID] = attr.ATTR_NM;
+			return map;
+		}, {});
+	});
+	attrMap.value = aMap.value;
+}
+
+//승인자 대상자 조회
+const approverList = ref([]);
+const getApproverList = async () => {
+	const params = {
+		ctrtId: masterForm.value.ctrtId,
+	};
+
+	const aprvUserList = await apiCall
+		.get('LIC_API/lic/ctrt/ctrtlst/searchApprover', params, {
+			loader: true,
+		})
+		.then(res => {
+			return res.data.data.map(data => {
+				return {
+					...data,
+					label: data.userNm,
+					value: data.userId,
+				};
+			});
+		});
+
+	approverList.value = aprvUserList.filter(
+		user => user?.ctrtTpCd === masterForm.value?.ctrtTpCd,
+	);
+
+	//Approver 셋팅
+	selectAprvList.value = approverList.value?.filter(
+		user => user?.useYn === 'Y',
+	);
+
+	approveId.value = selectAprvList.value?.[0]?.value
+		? [selectAprvList.value[0].value]
+		: [];
+
+	if (mode.value === REG) {
+		masterForm.value.aprvrIds = [...approveId.value]; // 배열 복사
+		masterForm.value.aprvrId = approveId.value[0] ?? null;
+	}
+};
+
+const ctrtProperties = ref([]);
+const ctrtProducts = ref([]);
+const ctrtChannels = ref([]);
+const ctrtTerritories = ref([]);
+
+const orgForm = ref(null);
+const searchForm = ref({});
+// 계약 데이터 조회
+const getDetailList = async () => {
+	console.log('getDetailList');
+	try {
+		await apiCall
+			.get(
+				'LIC_API/lic/ctrt/ctrtlst/searchCtrt',
+				{
+					ctrtId: masterForm.value.ctrtId,
+					ctrtVerVal: masterForm.value.ctrtVerVal,
+					ctrtTpGb: contractType.value,
+					aprovCtrtId: masterForm.value?.aprovCtrtId,
+					ctrtGrpId: masterForm.value?.ctrtGrpId,
+					ctrtTmpltId: masterForm.value?.ctrtTmpltId,
+					ctrtTpCd: masterForm.value?.ctrtTpCd,
+					serchGb: hasAuth,
+				},
+				{
+					loader: true,
+				},
+			)
+			.then(res => {
+				searchForm.value = res.data.data;
+
+				masterForm.value = { ...searchForm.value.ctrtMst };
+				ctrtForm.value.licseForm = { ...searchForm.value.ctrtLicseMst };
+				ctrtForm.value.memoList = Array.isArray(searchForm.value?.memoList)
+					? [...searchForm.value.memoList]
+					: [];
+				ctrtForm.value.mktForm = { ...searchForm.value.ctrtMktMst };
+				// console.log('res.data.data =>', res.data.data);
+
+				ctrtProperties.value = searchForm.value?.ctrtAttr?.filter(
+					item => item.ctrtAttrSeCd === 'PRP',
+				);
+				ctrtProducts.value = searchForm.value?.ctrtAttr?.filter(
+					item => item.ctrtAttrSeCd === 'PRD',
+				);
+				ctrtChannels.value = searchForm.value?.ctrtAttr?.filter(
+					item => item.ctrtAttrSeCd === 'CHN',
+				);
+				ctrtTerritories.value = searchForm.value?.ctrtAttr?.filter(
+					item => item.ctrtAttrSeCd === 'TER',
+				);
+
+				//수정 계약 선택시
+				if (routeForm?.value?.aprovCtrtId !== null) {
+					//company, 요청계약ID 셋팅
+					if (masterForm.value) {
+						//release 버전 계산
+						masterForm.value.aprovCtrtId = routeForm.value.aprovCtrtId;
+						masterForm.value.aprovCtrtVerVal =
+							Math.round((Number(masterForm.value.ctrtVerVal) + 1.0) * 10) / 10;
+
+						// BSelect가 새로운 옵션을 인식하도록 값 업데이트 트리거
+						// 값을 null로 설정했다가 다시 설정하여 라벨 업데이트 트리거
+						masterForm.value.licseCompCd = null;
+						nextTick(() => {
+							masterForm.value.licseCompCd = routeForm.value.licseCompCd;
+						});
+						masterForm.value.ctrtReqId = null;
+					}
+				} else {
+					const target = statusMap[masterForm.value?.aprvSttsCd];
+					userStatus.value = target ? target.userStatus ?? 9 : 9; // 매핑된 상태가 없으면 9(TERMINATED)으로 간주
+					console.log('userStatus ==>', userStatus.value);
+					console.log('userRole.value ==>', userRole.value);
+
+					orgUserRole.value = userRole.value;
+					orgUserStatus.value = userStatus.value;
+					masterForm.value.ctrtVerValSel = masterForm.value.ctrtVerVal;
+				}
+			});
+		basicTab.value = 0;
+
+		orgForm.value = cloneDeep(searchForm.value);
+		orgForm.value.ctrtMst = cloneDeep(masterForm.value);
+	} finally {
+		setMode();
+	}
+};
+
+// 미처리된 수정계약 존재 여부 체크
+const getUnProcessCtrtCnt = async () => {
+	const cnt = await apiCall
+		.get(
+			'LIC_API/lic/ctrt/ctrtlst/searchUnProcssCtrtCnt',
+			{
+				ctrtGrpId: masterForm.value.ctrtGrpId,
+				ctrtVerVal: masterForm.value.ctrtVerVal,
+			},
+			{},
+		)
+		.then(res => {
+			return res.data.data;
+		});
+
+	return cnt;
+};
+
+//진행 상태 조회
+const getCtrtStatusCheck = async () => {
+	const parms = {
+		ctrtId: masterForm.value.ctrtId,
+		ctrtVerVal: masterForm.value.ctrtVerVal,
+		preCtrtPrgsSttsCd: masterForm.value.ctrtPrgsSttsCd,
+	};
+	const result = await apiCall.get(
+		'LIC_API/lic/ctrt/ctrtlst/searchSttcd',
+		parms,
+	);
+
+	const data = result?.data?.data;
+	console.log('getCtrtStatusCheck=>', data);
+
+	//진행단계 변경 여부
+	if (data === 0) {
+		message.showAlert({
+			message: t('MSG.CHCCTRT.025'),
+		});
+		return false;
+	}
+
+	return true;
+};
+
+//변경 항목 구하기
+const getChangedFields = (current, initial) => {
+	const changes = {};
+	const excludedKeys = [
+		'ctrtPer',
+		'ctrtPerUnitCd',
+		'rptPerNm',
+		'memoList',
+		'ctrtAcno',
+		'actlAcno',
+		'actlTelno',
+	];
+
+	const keys = new Set([...Object.keys(current), ...Object.keys(initial)]);
+	keys.forEach(key => {
+		if (!excludedKeys.includes(key) && !isEqual(current[key], initial[key])) {
+			changes[key] = {
+				current: current[key],
+				initial: initial[key],
+			};
+		}
+	});
+
+	return changes;
+};
+
+/**
+ * 파일 이벤트
+ */
+const fileGrpNo = ref(null);
+const readFileList = ref([]);
+const readContractFileList = ref([]);
+// const fileContractList = ref([]);
+// Add File
+const fileAdd = ref(null);
+const fileAddList = ref([]);
+// Del File
+const fileDelList = ref([]);
+
+// 파일 목록 조회
+// const fileGrpList = ref([]);
+const getLoadFileList = async () => {
+	fileAddList.value = [];
+	fileDelList.value = [];
+	fileGrpNo.value = masterForm.value.atchFileGrpNo;
+	try {
+		const result = await fileUtils.getFileList({
+			fileGrpNo: fileGrpNo.value,
+		});
+		readFileList.value = result;
+	} catch (error) {
+		console.error('파일 목록 조회 실패:', error);
+		message.showAlert({
+			message: [t('MSG.ERR.172'), `: ${error.message}`],
+		});
+	}
+
+	const ctrtfileGrpNo = masterForm.value.ctrtFileGrpNo;
+	try {
+		const result = await fileUtils.getFileList({
+			fileGrpNo: ctrtfileGrpNo,
+		});
+		readContractFileList.value = result;
+	} catch (error) {
+		console.error('파일 목록 조회 실패:', error);
+		message.showAlert({
+			message: [t('MSG.ERR.172'), `: ${error.message}`],
+		});
+	}
+};
+
+/** 파일 등록일시 표시 — API(yyyy-MM-dd HH:mm:ss) → 화면(yyyy-MM-dd HH:mm) */
+const formatFileRegDttm = dttm => {
+	if (!dttm) return '';
+	return dttm.length >= 16 ? dttm.slice(0, 16) : dttm;
+};
+
+// 파일 다운로드
+const onFileSave = file => {
+	console.log('onFileSave', file);
+	if (!file?.fileGrpNo || !file?.fileSn) {
+		message.showAlert({
+			message: t('MSG.ERR.004'),
+		});
+		return;
+	}
+
+	try {
+		fileUtils.downloadFile({
+			fileGrpNo: file?.fileGrpNo,
+			fileSn: file?.fileSn,
+		});
+	} catch (error) {
+		console.error('파일 다운로드 실패:', error);
+		message.showAlert({
+			message: [t('MSG.ERR.039'), `: ${error.message}`],
+		});
+	}
+};
+
+// 파일 삭제
+const onFileDelete = (type, file, index) => {
+	console.log('onFileDelete', file);
+
+	if (file.fileGrpNo > 0 && file.fileSn > 0) {
+		// 1. rowStatus 'D'로 fileDelList 추가
+		const deletedFile = { ...file, rowStatus: 'D' };
+		fileDelList.value.push(deletedFile);
+	}
+	switch (type) {
+		case 'ADD':
+			if (file.fileSn > 0) {
+				readFileList.value.splice(index, 1);
+			} else {
+				fileAddList.value.splice(index, 1);
+				let uploaded = fileAdd.value
+					.getAll('file')
+					.filter(it => it.name !== `${file.fileNm}.${file.fextnNm}`);
+
+				fileAdd.value.delete('file');
+				uploaded.forEach(file => fileAdd.value.append('file', file));
+			}
+
+			break;
+		case 'CONTRACT':
+			if (file.fileSn > 0) {
+				readContractFileList.value.splice(index, 1);
+			}
+			break;
+	}
+};
+
+//GRANT 데이타 셋팅
+function handelGrantSaveFormUpdate(grantData) {
+	console.log('handelGrantSaveFormUpdate=>', grantData);
+
+	ctrtForm.value.grantSaveForm = [...grantData];
+}
+
+//GRANT 삭제 리스트 셋팅 => 삭제 데이타 존재여부 체크용
+function handelGrantDeleteListUpdate(grantDeleteList) {
+	console.log('handelGrantDeleteListUpdate=>', grantDeleteList);
+
+	ctrtForm.value.grantDeleteList = [...grantDeleteList];
+}
+
+//RATE 삭제 리스트 셋팅
+function handelRateDeleteListUpdate(rateDeleteList) {
+	console.log('handelRateDeleteListUpdate=>', rateDeleteList);
+
+	ctrtForm.value.rateDeleteList = [...rateDeleteList];
+}
+//MGR Setup 데이타 셋팅
+function handelSetupUpdate(setupData) {
+	console.log('setupData=>', setupData);
+
+	ctrtForm.value.mgrSaveForm = [...setupData];
+}
+
+// popup 저장 후 callback
+async function onPopupSaved() {
+	console.log('popup saved data:');
+
+	// 1. 저장 처리
+	const isSaved = await ctrtSave(REVIEW);
+	if (!isSaved) return;
+
+	// 2. popup 닫기
+	await refPopupRegisterContract.value?.fnClose?.();
+	await nextTick(); // DOM 정리
+
+	// 3. 메뉴 이동
+	moveAfterConfirm(userStatus.value);
+}
+
+// 파일 삭제
+const fileDelete = async (file, fileList) => {
+	console.log('fileDelete fileList.value:', fileList.value);
+	try {
+		// fileUtils.uploadFiles 사용 (다건 업로드)
+		const result = await fileUtils.uploadFiles({
+			files: file || new FormData(),
+			fileInfoList: fileList.value.map(fileInfo => ({
+				fileNm: fileInfo.fileNm,
+				fextnNm: fileInfo.fextnNm,
+				fileSz: fileInfo.fileSz,
+				fileGrpNo: fileInfo.fileGrpNo,
+				fileSn: fileInfo.fileSn,
+				rowStatus: fileInfo.rowStatus,
+			})),
+		});
+
+		// fileUploadResult.value = result;
+		console.log('fileDelete result:', result);
+
+		// 업로드 후 업로드 데이터 초기화
+		// fileList.value = [];
+	} catch (error) {
+		console.error('파일 삭제 실패:', error);
+		message.showAlert({
+			message: [t('MSG.ERR.038'), `: ${error.message}`],
+		});
+	}
+};
+
+// 파일 업로드
+const fileUpload = async (file, fileList, fileGrpNo) => {
+	console.log('fileUpload file.value:', file.value);
+	if (file.value === null || file.value.get('file').length === 0) {
+		return;
+	}
+	try {
+		const uploadFile = file.value.getAll('file');
+		if (!uploadFile) {
+			return;
+		}
+
+		console.log('fileUpload uploadFile:', uploadFile);
+		console.log('fileUpload fileList.value:', fileList.value);
+		// fileUtils.uploadFiles 사용 (다건 업로드)
+		const result = await fileUtils.uploadFiles({
+			files: uploadFile,
+			fileInfoList: fileList.value.map(fileInfo => ({
+				fileNm: fileInfo.fileNm,
+				fextnNm: fileInfo.fextnNm,
+				fileSz: fileInfo.fileSz,
+				// fileGrpNo: fileInfo.fileGrpNo || null,
+				fileGrpNo: fileGrpNo.value || null,
+				rowStatus: fileInfo.rowStatus || 'I',
+			})),
+		});
+
+		console.log('fileAddList result:', result);
+		// fileGrpNo 최신화
+		fileGrpNo.value = result[0].fileGrpNo;
+		// 업로드 후 업로드 데이터 초기화
+		file.value.value = null;
+		// fileAdd.value.delete('file');
+		file.value.delete('file');
+		fileList.value = [];
+		console.log('fileAddList fileGrpNo.value:', fileGrpNo.value);
+	} catch (error) {
+		console.error('파일 업로드 실패:', error);
+		message.showAlert({
+			message: `파일 업로드 실패: ${error.message}`,
+		});
+	}
+};
+
+// 계약요청 저장
+async function ctrtSave(sttsCd) {
+	if (commonUtils.gfn_isNotEmpty(masterForm.value.atchFileGrpNo)) {
+		fileGrpNo.value = masterForm.value.atchFileGrpNo;
+	}
+
+	const memoGridData = ref([]);
+	if (refNoteInfo.value) {
+		memoGridData.value = refNoteInfo.value?.onGetNoteGridData();
+	}
+
+	return new Promise(resolve => {
+		message.showConfirm({
+			message: t('MSG.SAVE.001'),
+			onConfirm: async () => {
+				//Upload
+				if (fileAddList.value.length > 0) {
+					await fileUpload(fileAdd, fileAddList, fileGrpNo);
+				}
+				//Delete
+				if (fileDelList.value.length > 0) {
+					await fileDelete(fileAdd, fileDelList);
+				}
+
+				masterForm.value.atchFileGrpNo = fileGrpNo.value;
+				//진행상태
+				masterForm.value.ctrtPrgsSttsCd = sttsCd;
+				const params = {
+					ctrtMst: masterForm.value,
+					ctrtLicseMst: ctrtForm.value.licseForm,
+					grantRateList: ctrtForm.value.grantSaveForm,
+					grantList: grntGridData.value,
+					royaltyList: ctrtForm.value.rateDeleteList,
+					mgrMst: Array.isArray(ctrtForm.value.mgrSaveForm)
+						? ctrtForm.value.mgrSaveForm
+						: [ctrtForm.value.mgrSaveForm],
+					mgrDtlList: mgrGridData.value,
+					memoList: memoGridData.value,
+					ctrtMktMst: ctrtForm.value.mktForm,
+					gbdgtCdList: gbdgtCdList.value,
+				};
+				console.log('params =>', params);
+
+				try {
+					await apiCall
+						.post('LIC_API/lic/ctrt/ctrtlst/save', params, {
+							loader: true,
+						})
+						.then(res => {
+							console.log('save res =>', res);
+							masterForm.value = res.data.data;
+						});
+
+					message.showAlert({
+						message: t('MSG.SUC.003'),
+						onConfirm: () => {
+							resolve(true);
+						},
+					});
+				} catch (e) {
+					resolve(false);
+				}
+			},
+			onCancel: () => {
+				resolve(false);
+			},
+		});
+	});
+}
+
+//Reject(S06) 사유
+const onSaveRejectComment = async ({ memoCntn }) => {
+	// console.log('sttsCd =>', sttsCd);
+	await apiCall
+		.post(
+			'LIC_API/lic/ctrt/ctrtlst/saveComment',
+			{
+				ctrtId: masterForm.value.ctrtId,
+				ctrtVerVal: masterForm.value.ctrtVerVal,
+				rjctRsn: memoCntn,
+				ctrtPrgsSttsCd: REJECTED,
+				ctrtGrpId: masterForm.value.ctrtGrpId,
+				reqrId: masterForm.value.reqrId,
+			},
+			{
+				loader: true,
+			},
+		)
+		.then(() => {
+			refPopupReasonReject.value.fnClose();
+
+			message.showAlert({
+				message: t('MSG.SUC.003'), // 저장되었습니다.
+				onConfirm: () => {
+					masterForm.value.aprvSttsCd = REJECTED;
+					masterForm.value.ctrtPrgsSttsCd = REJECTED;
+					userStatus.value = 3;
+					userRole.value = 'requester';
+					//메뉴이동
+					moveAfterConfirm(userStatus.value);
+				},
+			});
+		});
+};
+
+//계약진행상태 Update
+const ctrtProgSttsSave = async aprvSttsCd => {
+	//승인상태에 따른 계약진행상태 매핑, under review, resubmission, rejected는 승인상태와 동일하게, 그 외에는 Setup 계약진행상태로 매핑
+	const aprvStatuses = [REVIEW, RESUBMISSION, REJECTED];
+	const ctrtPrgsSttsCd = ref(null);
+
+	if (aprvStatuses.includes(aprvSttsCd)) {
+		ctrtPrgsSttsCd.value = aprvSttsCd;
+	} else {
+		// (1) 계약종료일이 당일/미래날짜라면 Executed
+		// (2) 계약종료일은 경과되었으나 + sell off period가 미래날짜라면 sell off period
+		if (ACTIVATED === aprvSttsCd) {
+			const today = new Date();
+			today.setHours(0, 0, 0, 0);
+			const endDt = new Date(masterForm.value.ctrtEndDt);
+			endDt.setHours(0, 0, 0, 0);
+			const sellOffPeriod = ctrtForm.value.licseForm?.slofDcnt ?? 0; // 매도일수
+
+			const sellOffEndDt = new Date(
+				endDt.setDate(endDt.getDate() + Number(sellOffPeriod)),
+			);
+
+			// console.log('endDt.getDate() =>', endDt, today, sellOffEndDt);
+			if (new Date(masterForm.value.ctrtEndDt) >= today) {
+				aprvSttsCd = ACTIVATED;
+			} else if (sellOffEndDt > today) {
+				aprvSttsCd = SELLOFFPERIOD;
+			} else {
+				aprvSttsCd = EXPIRED;
+			}
+
+			//저장된 aprvrId가 아닌데 승인버튼이 활성화되었다는 것은 공통코드(CTRT_APRV_USER)에 승인자로 셋팅되어 있다는 의미
+			if (masterForm.value.aprvrId !== g_userId) {
+				masterForm.value.aprvrId = g_userId;
+			}
+		}
+		ctrtPrgsSttsCd.value =
+			ctrtProgSttsCdList.value.find(
+				it =>
+					it.APRV_STTS_CD === aprvSttsCd && it.CTRT_PRGS_STTS_CD !== aprvSttsCd,
+			)?.value ?? aprvSttsCd;
+
+		console.log('ctrtPrgsSttsCd =>', ctrtPrgsSttsCd.value);
+	}
+
+	await apiCall
+		.post(
+			'LIC_API/lic/ctrt/ctrtlst/saveProgSttsUpdate',
+			{
+				ctrtGrpId: masterForm.value.ctrtGrpId,
+				ctrtId: masterForm.value.ctrtId,
+				ctrtVerVal: masterForm.value.ctrtVerVal,
+				ctrtPrgsSttsCd: ctrtPrgsSttsCd.value,
+				aprvSttsCd: aprvSttsCd,
+				reqrId: masterForm.value.reqrId,
+				aprvrId: masterForm.value.aprvrId,
+			},
+			{
+				loader: true,
+			},
+		)
+		.then(() => {
+			masterForm.value.aprvSttsCd = aprvSttsCd;
+			masterForm.value.ctrtPrgsSttsCd = ctrtPrgsSttsCd;
+			message.showAlert({
+				message: t('MSG.SUC.003'), // 저장되었습니다.
+				onConfirm: () => {
+					const target = statusMap[aprvSttsCd];
+					userStatus.value = target ? target.userStatus ?? 6 : 6;
+					//메뉴이동
+					moveAfterConfirm(userStatus.value);
+				},
+			});
+		});
+};
+
+//메뉴이동
+async function moveAfterConfirm(userStatus) {
+	if (isNewTab.value) {
+		//화면 이동없이 재조회
+		mode.value = VIEW;
+		masterForm.value.aprovCtrtId = null;
+		masterForm.value.aprovCtrtVerVal = null;
+		routeForm.value = { ...masterForm.value };
+
+		await resetForm(2);
+	} else {
+		//상태값에 따른 화면 이동
+		switch (userStatus) {
+			case 5: //ACTIVATED(Executed)
+			case 6: //DEACTIVATED(INACTIVATED)
+			case 7: //Expired
+			case 8: //Sell-off Period
+			case 9: //Terminated
+				REGISTER_MENU_ID = 'BL05030000';
+				break;
+			default:
+				REGISTER_MENU_ID = 'BL05040000';
+				break;
+		}
+
+		commonUtils.gfn_moveMenuById(REGISTER_MENU_ID);
+	}
+}
+
+//메뉴이동
+async function moveMenuConfirm() {
+	if (isNewTab.value) {
+		window.close();
+		return;
+	}
+	router.go(-1);
+}
+
+// 원복
+const setReStroeOrigin = async flag => {
+	if (mode.value === REG) {
+		moveMenuConfirm();
+		return;
+	}
+	if (orgUserRole.value) {
+		userRole.value = orgUserRole.value;
+		userStatus.value = orgUserStatus.value;
+	}
+
+	if (masterForm.value?.aprovCtrtId) {
+		masterForm.value.aprovCtrtId = null;
+		masterForm.value.aprovCtrtVerVal = null;
+	}
+
+	if (flag === 1) {
+		// 변경사항 있을때
+		await resetForm(2);
+	}
+	if (userStatus.value === 0) {
+		userRole.value = 'viewer';
+	}
+
+	// 승인자 원복
+	masterForm.value.aprvrIds = [...orgForm.value?.ctrtMst.aprvrIds]; // 배열 복사
+	masterForm.value.aprvrId = orgForm.value?.ctrtMst.aprvrId;
+	isEdit.value = false;
+	basicTab.value = 0;
+};
+
+// FORM 초기화
+const resetForm = async flag => {
+	masterForm.value.aprovCtrtId = null;
+	masterForm.value.aprovCtrtVerVal = null;
+	ctrtForm.value.grantSaveForm = [];
+	ctrtForm.value.mgrSaveForm = [];
+	ctrtForm.value.rateDeleteList = [];
+	ctrtForm.value.grantDeleteList = [];
+	await initLoad(flag);
+};
+
+//화면 모드 세팅
+const setMode = () => {
+	// 수정 계약 선택시
+	if (routeForm?.value?.aprovCtrtId !== null) {
+		masterForm.value.aprvrIds = [...approveId.value]; // 배열 복사
+		masterForm.value.aprvrId = approveId.value[0] ?? null;
+		masterForm.value.reqrId = g_userId;
+		mode.value = REG;
+	} else {
+		const isRequester = g_userId === masterForm.value.reqrId;
+		//승인자 여부 => 1차:저장되어 있는 ID, 2차:공통코드(CTRT_APRV_USER)에 저장되어 있는 ID => 대체 승인이 필요한 경우 감안
+		let isApprover = g_userId === masterForm.value.aprvrId;
+		if (!isApprover) {
+			const chgAprvrId = selectAprvList.value?.find(
+				id => id.value === g_userId,
+			)?.value;
+			isApprover = g_userId === chgAprvrId;
+		}
+		const sttCd = masterForm.value.aprvSttsCd;
+
+		if (!(userRole.value === 'viewer')) userRole.value = 'default';
+
+		//요청자가 아닌 경우 → 무조건 조회모드
+		if (!isRequester) {
+			userRole.value = 'view';
+			mode.value = VIEW;
+		}
+
+		// 계약 진행 상태에 따른 권한 및 모드 결정
+		const editableStatuses = [DRAFT, RESUBMISSION];
+		const approvStatuses = [REVIEW];
+		// const readonlyStatuses = [ACTIVATED, REJECTED, DEACTIVATED];
+
+		// 요청자이면서 계약 진행 상태가 DRAFT(S01), Under review(S02), Resubmission Required(S05)인 경우 → 요청자는 수정모드, 그 외에는 조회모드
+		if (isRequester) {
+			if (editableStatuses.includes(sttCd)) {
+				mode.value = EDIT;
+			} else if (sttCd === REJECTED) {
+				userRole.value = 'view';
+				mode.value = VIEW;
+			} else {
+				userRole.value = 'requester';
+				mode.value = VIEW;
+			}
+		}
+
+		//Under review(S02) 상태이면서 승인자일 경우 → 조회모드
+		if (approvStatuses.includes(sttCd) && isApprover) {
+			userRole.value = 'approver';
+			mode.value = VIEW;
+		}
+
+		if (
+			userRole.value === 'default' &&
+			contractType.value &&
+			(mode.value === REG || mode.value === EDIT)
+		) {
+			// isEdit.value = true;
+		} else {
+			isEdit.value = false;
+		}
+
+		console.log('setMode =>', {
+			isRequester,
+			isApprover,
+			sttCd,
+			userRole: userRole.value,
+			userStatus: userStatus.value,
+		});
+	}
+};
+
+//계약 메뉴가 아닌 다른 메뉴에서 호출시
+function setContractTypeInfo() {
+	if (contractTpNm.value == null) {
+		const info = cmCds.CTRT_TP_CD.find(
+			item => item.value === masterForm.value.ctrtTpCd,
+		);
+
+		contractType.value = info?.rmrk1;
+		contractTpNm.value = info?.label;
+	}
+}
+
+// Note Tab과 file add 버튼 활성화 여부
+watch(
+	[() => userStatus.value, () => userRole.value],
+	([newStatus, newRole]) => {
+		if (newStatus == null) {
+			isEditSave.value = false;
+			return;
+		}
+
+		isEditSave.value =
+			(saveAuthYn === 'Y' &&
+				['default', 'requester'].includes(newRole) &&
+				[0, 1, 3, 5, 6, 7, 8].includes(newStatus)) ||
+			(saveAuthYn === 'Y' &&
+				['view'].includes(newRole) &&
+				[5, 6, 7, 8].includes(newStatus));
+
+		// console.log('status =>', newStatus);
+		// console.log('role =>', newRole);
+	},
+);
+
+//라우트 처리
+function initRoute() {
+	routeParam.value = commonUtils.gfn_getRouteParam();
+
+	console.log('routeParam.value =>', routeParam.value);
+
+	if (routeParam?.value?.ctrtId || route?.query?.ctrtId) {
+		masterForm.value.ctrtId = routeParam?.value?.ctrtId ?? route?.query?.ctrtId;
+		masterForm.value.ctrtVerVal =
+			parseFloat(routeParam?.value?.ctrtVerVal ?? route?.query?.ctrtVerVal) ||
+			0.0;
+		routeForm.value = { ...masterForm.value };
+		mode.value = VIEW;
+		userRole.value = 'view';
+		userStatus.value = 6;
+
+		// 메일 승인 딥링크(menuGb=approve): 승인목록(BLCtrtAprvMng) 경유 진입과 동일하게
+		// setMode의 요청자/승인자 판별을 타도록 aprovCtrtId를 null로 명시하고 menuGb를 반영
+		const queryMenuGb = routeParam?.value?.menuGb ?? route?.query?.menuGb;
+		if (queryMenuGb === 'approve') {
+			routeForm.value.aprovCtrtId = null;
+			menuGb.value = queryMenuGb;
+			routeParam.value = { ...(routeParam.value ?? {}), menuGb: queryMenuGb };
+		}
+	} else {
+		routeForm.value = { ...routeParam.value?.ctrtForm };
+		masterForm.value = { ...routeParam.value?.ctrtForm };
+
+		contractType.value = masterForm.value.ctrtTpGb;
+		contractTpNm.value = masterForm.value.ctrtTpNm;
+
+		mode.value = routeParam.value?.mode;
+		userRole.value = routeParam.value?.role;
+		menuGb.value = routeParam.value?.menuGb;
+
+		userStatus.value = 0;
+	}
+	isNewTab.value =
+		routeParam.value?.isNewTab ?? route.query?.isNewTab === 'true' ?? false;
+	console.log('isNewTab.value =>', isNewTab.value);
+	// if (contractType.value && (mode.value === REG || mode.value === EDIT)) {
+	if (contractType.value && mode.value === REG) {
+		isEdit.value = true;
+	}
+}
+
+const initLoad = async flag => {
+	isLoading.value = true;
+	// 2. 라이선시 회사 조회
+	licseCompList.value = await getLicseCompList();
+
+	// 3. 공통 API 병렬 처리 (핵심 최적화)
+	await Promise.all([
+		getReqCtrtList(),
+		getCtrtProgSttsCdList(),
+		getApproverList(),
+		getCtrtAttr(),
+		getRyltyTp(),
+	]);
+
+	// 4. 상세 조회
+	if (masterForm.value?.ctrtId || masterForm.value?.aprovCtrtId) {
+		await getDetailList();
+
+		if (!masterForm.value?.ctrtId) {
+			message.showAlert({
+				message: t('MSG.NOAUTH.001'), //You do not have the permission.
+				onConfirm: () => {
+					isEdit.value = false;
+					router.go(-1);
+				},
+			});
+		}
+
+		setContractTypeInfo();
+
+		// 메일 승인 딥링크(쿼리) 진입은 ctrtTpCd가 상세 조회 후에야 확정되어
+		// 선행 getApproverList의 계약유형 필터가 빈 목록이 되므로, 재조회 후 승인자 판별 재수행
+		if (menuGb.value === 'approve' && !selectAprvList.value?.length) {
+			await getApproverList();
+			setMode();
+		}
+	}
+
+	// 5. 파일 조회
+	await getLoadFileList();
+
+	// 6.Note Tab과 file add 버튼 활성화 여부
+	const isSave = computed(() => {
+		return (
+			(saveAuthYn === 'Y' &&
+				['default', 'requester'].includes(userRole.value) &&
+				[0, 1, 3, 5, 6, 7, 8].includes(userStatus.value)) ||
+			(saveAuthYn === 'Y' &&
+				['view'].includes(userRole.value) &&
+				[5, 6, 7, 8].includes(userStatus.value))
+		);
+	});
+	isEditSave.value = isSave.value;
+
+	// 신규 등록인 경우 Cancel 버튼 / check&submit버튼 노출
+	// 신규 등록이 아닌 경우 Edit버튼 노출
+	if (flag === 1) {
+		if (
+			routeParam.value?.mode !== REG &&
+			userStatus.value === 0 &&
+			userRole.value === 'default'
+		) {
+			userRole.value = 'viewer';
+			isEdit.value = false;
+		}
+		orgUserRole.value = userRole.value;
+		orgUserStatus.value = userStatus.value;
+	}
+
+	// 7. 초기값 저장
+	initForm.value = { ...ctrtForm.value };
+
+	isLoading.value = false;
+};
+
+/**********************************
+ * Life Cycle
+ **********************************/
+onMounted(() => {});
+
+onBeforeMount(async () => {
+	console.log('마운트 시점 route:', route.path, route.query);
+	try {
+		// 1. 라우트 파라미터 세팅
+		await initRoute();
+		// 2. 초기 데이터 로드
+		await initLoad(1);
+	} catch (e) {
+		console.error('초기화 에러:', e);
+	} finally {
+		isLoading.value = false;
+	}
+});
+
+onActivated(async () => {
+	console.log('다시 돌아옴');
+	isLoading.value = true;
+	basicTab.value = 0;
+	searchForm.value = {};
+	try {
+		// 1. 라우트 파라미터 세팅
+		await initRoute();
+		// 2. 초기 데이터 로드
+		await initLoad(1);
+	} catch (e) {
+		console.error('초기화 에러:', e);
+	} finally {
+		isLoading.value = false;
+	}
+});
+</script>
+
+<style lang="scss" scoped>
+:deep(.dash) {
+	height: 2.8rem;
+	margin-top: 1.7rem;
+	display: flex;
+	align-items: center;
+}
+
+:deep(button.button-text) {
+	font-size: 1.3rem;
+	color: var(--black-color);
+	text-decoration: underline;
+}
+
+.sideRight {
+	min-height: calc(100vh - (var(--header-height) + var(--footer-height)));
+
+	.leftArea {
+		max-width: calc(100% - 32.7rem);
+		display: flex;
+		flex-direction: column;
+
+		.tab-group {
+			margin: 3.2rem auto;
+			height: auto;
+			flex: 1 1 auto;
+
+			.tab-content {
+				padding-top: 1.6rem;
+
+				:deep(.gridTabCustom) {
+					min-height: calc(100% - 0.1rem);
+					display: flex;
+					flex-direction: column;
+
+					.gridWrapCustom {
+						min-height: 30rem;
+						display: grid;
+						flex: 1;
+						gap: 3.2rem;
+						grid-template-columns: 100%;
+						grid-template-rows: 100%;
+					}
+				}
+			}
+		}
+	}
+
+	.rightArea {
+		padding: 1.6rem;
+		position: sticky;
+		top: var(--header-height);
+		right: 0;
+
+		.list-files {
+			padding: 0.8rem;
+			max-height: 30rem;
+			overflow-y: scroll;
+			border: 1px solid var(--gray-color);
+			background-color: var(--disabled-bg-color);
+			border-radius: var(--border-radius);
+			&::-webkit-scrollbar-thumb {
+				border-color: var(--disabled-bg-color);
+			}
+
+			> li {
+				display: flex;
+				word-break: keep-all;
+				overflow-wrap: anywhere;
+				justify-content: space-between;
+				align-items: top;
+				flex-wrap: wrap;
+				gap: 1.2rem;
+
+				&:not(:first-child) {
+					margin-top: 1rem;
+				}
+
+				&.active {
+					.name {
+						color: var(--black-color);
+					}
+				}
+
+				.file-info {
+					flex: 1;
+					min-width: 0;
+				}
+
+				.name {
+					font-size: 1.3rem;
+					color: var(--disabled-text-color);
+				}
+
+				.meta {
+					margin-top: 0.2rem;
+					font-size: 1.2rem;
+					color: var(--disabled-text-color);
+				}
+
+				.button {
+					display: flex;
+					gap: 0.4rem;
+
+					:deep(.iconOnly) {
+						width: 1.6rem;
+						min-width: auto;
+						height: 1.6rem;
+					}
+				}
+			}
+		}
+
+		.list-title {
+			> li {
+				margin-top: 1.6rem;
+				word-break: keep-all;
+				overflow-wrap: anywhere;
+
+				.title {
+					width: 100%;
+					font-weight: 700;
+					margin-bottom: 0.4rem;
+				}
+
+				.text {
+					font-size: 1.3rem;
+					color: var(--disabled-text-color);
+				}
+			}
+		}
+
+		.btn-upload {
+			width: auto;
+		}
+
+		.badge-area {
+			margin-top: 1rem;
+			display: flex;
+			flex-wrap: wrap;
+			gap: 0.4rem;
+		}
+	}
+}
+</style>
+
+
