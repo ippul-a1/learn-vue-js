@@ -8245,4 +8245,1305 @@ onActivated(async () => {
 }
 </style>
 
+---------------------------------------------------------------------------------------------------------------------------
+<!-- 계약 승인 진행 현황: 기존 조회 결과를 이용한 단계 및 상세 정보 -->
+			<BLContractApprovalProgress
+				v-if="showApprovalProgress && !isLoading"
+				:request="ctrtReqForm"
+				:type-codes="cmCds.CTRT_TP_CD"
+				:status-codes="cmCds.CTRT_REQ_STTS_CD"
+				:submitted-label="t('LBL.SBMS.002')"
+				:reviewers="reViewerList"
+				:legal-members="legalMemberList"
+				:responses="commentList"
+				:contract-files="readContractFileList"
+				:supporting-files="readFileList"
+				@download-file="onFileSave"
+			/>
+--------------------------------------------------------------------------------------------------------------------------			
+<!--------------------------------------------------------------------
+파일   : BLContractApprovalProgress.vue
+설명   : 계약 요청 승인 진행 현황 및 단계별 상세 패널
+---------------------------------------------------------------------->
+<template>
+	<section class="approval-progress" :aria-labelledby="`${id}-title`">
+		<!-- 승인 진행 제목 및 현재 작업 담당자 -->
+		<div class="progress-heading">
+			<h2 :id="`${id}-title`">Approval progress</h2>
+			<span>{{ progress.workflowType || 'Contract' }} request</span>
+		</div>
+		<p class="current-summary" aria-live="polite">
+			<strong>{{ progress.summary }}</strong>
+			<span v-if="!progress.terminal"> · {{ currentActor }}</span>
+		</p>
+
+		<!-- 기본 승인 단계와 법무 재수정 및 반려 분기 -->
+		<div class="stage-scroll">
+			<div
+				ref="diagram"
+				class="stage-diagram"
+				:class="{ 'marketing-flow': progress.workflowType === 'Marketing' }"
+				role="tablist"
+				aria-label="Approval stages"
+				@keydown="onStageKeydown"
+			>
+				<!-- 실제 단계 버튼의 위치를 기준으로 연결선 그리기 -->
+				<svg
+					class="connections"
+					:viewBox="`0 0 ${geometry.width} ${geometry.height}`"
+					aria-hidden="true"
+					focusable="false"
+				>
+					<defs>
+						<marker
+							:id="`${id}-arrow`"
+							viewBox="0 0 8 8"
+							refX="7"
+							refY="4"
+							markerWidth="5"
+							markerHeight="5"
+							orient="auto"
+						>
+							<path d="M0 0 L8 4 L0 8 Z" fill="#aaa" />
+						</marker>
+						<marker
+							:id="`${id}-current-arrow`"
+							viewBox="0 0 8 8"
+							refX="7"
+							refY="4"
+							markerWidth="5"
+							markerHeight="5"
+							orient="auto"
+						>
+							<path d="M0 0 L8 4 L0 8 Z" fill="#000" />
+						</marker>
+					</defs>
+					<path
+						v-for="(path, index) in geometry.paths"
+						:key="index"
+						:d="path.d"
+						:class="{ 'current-connection': path.active }"
+						:data-from="path.from"
+						:data-to="path.to"
+						:marker-end="
+							path.arrow === false
+								? undefined
+								: `url(#${id}-${path.active ? 'current-arrow' : 'arrow'})`
+						"
+					/>
+					<text
+						v-for="(label, index) in geometry.labels"
+						:key="`${label.text}-${index}`"
+						:x="label.x"
+						:y="label.y"
+						:class="{ 'current-connection': label.active }"
+						text-anchor="middle"
+						dominant-baseline="middle"
+					>
+						{{ label.text }}
+					</text>
+				</svg>
+
+				<!-- 상세 선택 상태와 실제 진행 중인 단계를 별도로 표시 -->
+				<div
+					v-for="stage in diagramStages"
+					:key="stage.key"
+					class="stage"
+					:class="{
+						'revision-stage': stage.branch,
+						'exception-stage': stage.exception,
+						'rejection-stage': stage.terminal,
+					}"
+					:style="
+						!stage.branch && !stage.exception && !stage.terminal
+							? { gridColumn: stage.position + 1 }
+							: undefined
+					"
+				>
+					<button
+						:id="`${id}-${stage.key}`"
+						:ref="el => setStageButton(stage.key, el)"
+						type="button"
+						role="tab"
+						:aria-selected="selected.key === stage.key"
+						:aria-current="stage.current ? 'step' : undefined"
+						:aria-controls="`${id}-details`"
+						:tabindex="selected.key === stage.key ? 0 : -1"
+						:data-stage="stage.key"
+						:data-phase="stage.phase"
+						@click="selectStage(stage.key)"
+					>
+						<span
+							class="stage-pill"
+							:class="[
+								stage.color,
+								{
+									reached:
+										Boolean(stage.outcome) ||
+										['past', 'current'].includes(stage.phase),
+									current: stage.current,
+								},
+							]"
+							>{{ stage.label }}</span
+						>
+						<span class="stage-caption">{{ stageCaption(stage) }}</span>
+					</button>
+				</div>
+			</div>
+		</div>
+
+		<!-- 모든 단계가 공유하는 상세 패널 펼치기 / 접기 -->
+		<div class="expand-row">
+			<button
+				type="button"
+				:aria-expanded="expanded"
+				:aria-controls="`${id}-details`"
+				:aria-label="
+					expanded ? 'Collapse approval details' : 'Expand approval details'
+				"
+				:title="
+					expanded ? 'Collapse approval details' : 'Expand approval details'
+				"
+				@click="expanded = !expanded"
+			>
+				<span class="disclosure" :class="{ expanded }" aria-hidden="true" />
+			</button>
+		</div>
+
+		<!-- 선택한 단계의 작업 안내, 저장 응답 및 현재 연결된 파일 -->
+		<section
+			v-show="expanded"
+			:id="`${id}-details`"
+			class="stage-details"
+			role="tabpanel"
+			:aria-labelledby="`${id}-${selected.key}`"
+			tabindex="0"
+		>
+			<!-- 담당자 및 다음 작업 안내 -->
+			<div>
+				<div class="action-card">
+					<span class="eyebrow">{{
+						selected.current ? 'Current action' : selected.label
+					}}</span>
+					<h3>{{ selected.title }}</h3>
+					<strong v-if="selected.actor">{{
+						selected.current ? currentActor : selected.actor
+					}}</strong>
+					<p v-if="selected.role" class="muted">{{ selected.role }}</p>
+					<p>{{ selected.action }}</p>
+				</div>
+				<p class="stage-rule">{{ selected.rule }}</p>
+				<div class="up-next">
+					<h3>What happens next</h3>
+					<p>{{ selected.next }}</p>
+				</div>
+			</div>
+
+			<div>
+				<!-- 현재 회차의 검토자 응답 현황 -->
+				<section
+					v-if="selected.key === 'reviewers'"
+					class="reviewer-responses"
+					aria-label="Reviewer responses"
+				>
+					<div class="section-heading">
+						<h3>Reviewer responses</h3>
+						<span class="muted"
+							>{{ progress.received }} / {{ progress.required }}</span
+						>
+					</div>
+					<progress
+						:value="progress.received"
+						:max="progress.required || 1"
+						aria-label="Current-round reviewer responses"
+					/>
+					<table>
+						<thead>
+							<tr>
+								<th scope="col">Reviewer</th>
+								<th scope="col">Action status</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr v-for="person in sortedPeople" :key="person.id">
+								<td>{{ person.name }}<small>Assigned reviewer</small></td>
+								<td>
+									<span
+										class="response-state"
+										:class="{ responded: person.responded }"
+										>{{ person.outcome }}</span
+									>
+								</td>
+							</tr>
+						</tbody>
+					</table>
+					<p v-if="progress.unavailable" class="muted">
+						{{ progress.unavailable }} assigned reviewer(s) are unavailable in
+						the current directory. Their responses are not included in the
+						displayed count.
+					</p>
+					<p class="muted">
+						{{
+							progress.allResponded
+								? 'All required responses have been received.'
+								: 'All active assigned reviewers must respond in the current round.'
+						}}
+					</p>
+				</section>
+
+				<!-- 확인 가능한 활동과 저장 응답만 표시 -->
+				<section class="activity" aria-label="Files and activity">
+					<h3>
+						{{
+							['legal', 'revision'].includes(selected.key)
+								? 'Responses by stage and round'
+								: 'Files & activity'
+						}}
+					</h3>
+					<p v-if="context.note" class="context-note">{{ context.note }}</p>
+					<p v-if="request.redraftFromCtrtReqId" class="redraft-record">
+						<i18n-t keypath="MSG.CHCCTRT.036" scope="global">
+							<a
+								:href="getContractRequestLink(request.redraftFromCtrtReqId)"
+								target="_blank"
+								rel="noopener noreferrer"
+								>{{ request.redraftFromCtrtReqId }}</a
+							>
+						</i18n-t>
+					</p>
+					<p v-if="request.redraftToCtrtReqId" class="redraft-record">
+						<i18n-t keypath="MSG.CHCCTRT.029" scope="global">
+							<span>{{ request.redraftRequesterNm }}</span>
+							<a
+								:href="getContractRequestLink(request.redraftToCtrtReqId)"
+								target="_blank"
+								rel="noopener noreferrer"
+								>{{ request.redraftToCtrtReqId }}</a
+							>
+						</i18n-t>
+						<span v-if="request.redraftDttm" class="muted redraft-time">{{
+							request.redraftDttm
+						}}</span>
+					</p>
+					<ul
+						v-if="context.advances.length"
+						class="requester-actions"
+						aria-label="Requester stage transitions"
+					>
+						<li v-for="action in requesterAdvances" :key="action.key">
+							<div class="requester-action-meta">
+								<strong>{{ action.name }}</strong>
+								<span>Requester · Round {{ action.round }}</span>
+								<span class="requester-action-time">{{ action.at }}</span>
+							</div>
+							<p>Proceeded to {{ action.to }}</p>
+						</li>
+					</ul>
+					<ul v-if="context.entries.length" class="activity-list">
+						<li v-for="(entry, index) in context.entries" :key="index">
+							<strong>{{ entry.name }}</strong> <span>{{ entry.action }}</span>
+							<p v-if="entry.at" class="muted">{{ entry.at }}</p>
+						</li>
+					</ul>
+
+					<details
+						v-for="group in responseGroups"
+						:key="group.round"
+						class="response-round"
+						:open="group.round === responseGroups[0]?.round"
+					>
+						<summary>
+							Round {{ group.round }} · {{ group.count }} history entries
+						</summary>
+						<BLContractResponseHistory
+							:groups="group.stages"
+							:show-stage-pills="['legal', 'revision'].includes(selected.key)"
+							embedded
+						/>
+					</details>
+					<p
+						v-if="
+							!context.entries.length &&
+							!context.advances.length &&
+							!context.records.length
+						"
+						class="muted empty-activity"
+					>
+						{{ context.empty }}
+					</p>
+
+					<!-- 파일 다운로드는 상위 화면의 기존 처리 함수를 사용 -->
+					<div v-if="linkedFiles.length" class="linked-files">
+						<h4>Linked Contract Files</h4>
+						<BLContractApprovalFile
+							:file="linkedFiles[0]"
+							latest
+							@download-file="emit('download-file', $event)"
+						/>
+						<details v-if="linkedFiles.length > 1" class="more-linked-files">
+							<summary>
+								{{ linkedFiles.length - 1 }} more linked
+								{{ linkedFiles.length === 2 ? 'file' : 'files' }}
+							</summary>
+							<BLContractApprovalFile
+								v-for="file in linkedFiles.slice(1)"
+								:key="`${file.fileGrpNo}-${file.fileSn}`"
+								:file="file"
+								@download-file="emit('download-file', $event)"
+							/>
+						</details>
+					</div>
+				</section>
+			</div>
+		</section>
+	</section>
+</template>
+
+<script setup>
+import {
+	computed,
+	nextTick,
+	onBeforeUnmount,
+	onMounted,
+	ref,
+	useId,
+	watch,
+} from 'vue';
+import { parseISO } from 'date-fns';
+import { useI18n } from 'vue-i18n';
+import BLContractApprovalFile from './BLContractApprovalFile.vue';
+import BLContractResponseHistory from './BLContractResponseHistory.vue';
+import {
+	getContractStageRound,
+	groupContractRequestComments,
+} from '@/utils/contractRequestComments';
+import { getContractRequestLink } from '@/utils/contractRequestRedraft';
+import {
+	getContractApprovalContext,
+	getContractApprovalProgress,
+} from '@/utils/contractApprovalProgress';
+
+/***************************
+ * 전달 정보 및 이벤트
+ ***************************/
+const props = defineProps({
+	request: { type: Object, default: () => ({}) },
+	typeCodes: { type: Array, default: () => [] },
+	statusCodes: { type: Array, default: () => [] },
+	submittedLabel: { type: String, default: '' },
+	reviewers: { type: Array, default: () => [] },
+	legalMembers: { type: Array, default: () => [] },
+	responses: { type: Array, default: () => [] },
+	contractFiles: { type: Array, default: () => [] },
+	supportingFiles: { type: Array, default: () => [] },
+});
+const emit = defineEmits(['download-file']);
+const { t } = useI18n();
+
+/***************************
+ * 화면 상태
+ ***************************/
+// 여러 요청 화면이 동시에 열려도 접근성 속성과 SVG 식별자의 중복 방지
+const id = `approval-${useId()}`;
+const expanded = ref(false);
+const selectedKey = ref(null);
+const diagram = ref(null);
+const geometry = ref({ width: 1, height: 1, paths: [], labels: [] });
+
+// DOM 참조는 반응형 상태와 분리하여 연결선 계산에 따른 불필요한 재렌더링 방지
+const buttons = new Map();
+let observer;
+
+/***************************
+ * 화면 표시 정보
+ ***************************/
+const progress = computed(() =>
+	getContractApprovalProgress({ ...props, translate: t }),
+);
+
+// Marketing 도식에서는 반려 단계를 숨기되 저장된 반려 상태와 이력은 유지
+const diagramStages = computed(() =>
+	progress.value.stages.filter(
+		stage =>
+			progress.value.workflowType !== 'Marketing' || stage.key !== 'rejected',
+	),
+);
+
+// 별도 선택이 없으면 실제 현재 단계의 상세 정보를 사용
+const selected = computed(
+	() =>
+		progress.value.stages.find(stage => stage.key === selectedKey.value) ||
+		progress.value.current,
+);
+
+// 검토 단계에서는 아직 응답하지 않은 현재 배정자의 이름을 표시
+const currentActor = computed(() => {
+	if (progress.value.current.key !== 'reviewers') {
+		return progress.value.current.actor;
+	}
+
+	return (
+		progress.value.people
+			.filter(person => !person.responded)
+			.map(person => person.name)
+			.join(', ') || 'Assigned reviewers'
+	);
+});
+
+// 미응답 검토자를 먼저 배치하고 같은 응답 상태에서는 기존 목록 순서를 유지
+const sortedPeople = computed(() =>
+	[...progress.value.people].sort(
+		(a, b) => Number(a.responded) - Number(b.responded),
+	),
+);
+
+const context = computed(() =>
+	getContractApprovalContext(
+		progress.value,
+		props.request,
+		props.responses,
+		selected.value.key,
+		props.legalMembers,
+	),
+);
+const requesterAdvances = computed(() =>
+	context.value.advances.map(action => ({
+		...action,
+		round: getContractStageRound(
+			progress.value,
+			props.request,
+			props.responses,
+			'legal',
+			action.round,
+			props.legalMembers,
+			context.value.advances.map(entry => entry.round),
+		),
+	})),
+);
+
+// 회차를 펼치면 해당 회차의 응답을 단계별 pill로 구분
+const responseGroups = computed(() => {
+	const stages = groupContractRequestComments(
+		progress.value,
+		props.request,
+		context.value.records,
+		props.legalMembers,
+		props.responses,
+	);
+	const rounds = [...new Set(stages.map(group => group.round))].sort(
+		(a, b) => b - a,
+	);
+	return rounds.map(round => {
+		const groups = stages.filter(group => group.round === round);
+		return {
+			round,
+			stages: groups,
+			count: groups.reduce((count, group) => count + group.records.length, 0),
+		};
+	});
+});
+
+// 파일은 현재 연결된 목록이며 특정 단계에서 업로드된 이력으로 간주하지 않음
+const linkedFiles = computed(() => {
+	if (selected.value.skipped) {
+		return [];
+	}
+
+	const supporting = props.supportingFiles.map(file => ({
+		...file,
+		kind: 'Supporting attachment',
+	}));
+
+	const contracts = props.contractFiles.map(file => ({
+		...file,
+		kind: 'Contract document',
+	}));
+	return (
+		(
+			['draft', 'submitted'].includes(selected.value.key)
+				? supporting
+				: contracts
+		)
+			.filter(file => file.delYn !== 'Y' && file.upldYn !== 'N')
+			// 최신 업로드 파일을 먼저 표시하며 일시가 같거나 없으면 파일 순번으로 정렬
+			.sort((a, b) => {
+				const uploadedAt = file =>
+					file.regDttm ? parseISO(file.regDttm).getTime() || 0 : 0;
+				return (
+					uploadedAt(b) - uploadedAt(a) ||
+					Number(b.fileSn || 0) - Number(a.fileSn || 0)
+				);
+			})
+	);
+});
+
+/***************************
+ * 단계 선택 및 키보드 이동
+ ***************************/
+// 단계 아래에 표시할 현재 상태 안내 문구
+function stageCaption(stage) {
+	if (stage.skipped) {
+		return 'Skipped';
+	}
+	if (!stage.current) {
+		return '';
+	}
+	if (progress.value.code === 'S03') {
+		return 'Complete';
+	}
+	if (stage.key === 'reviewers') {
+		return `Current · ${progress.value.received}/${progress.value.required} responses`;
+	}
+	if (stage.branch) {
+		return 'Current · Legal Team';
+	}
+	if (stage.key === 'decision') {
+		return 'Current';
+	}
+
+	return 'Current';
+}
+
+// 단계 버튼이 추가되거나 제거될 때 위치 계산용 DOM 참조를 갱신
+function setStageButton(key, element) {
+	if (element) {
+		buttons.set(key, element);
+	} else {
+		buttons.delete(key);
+	}
+}
+
+// 상세 확인은 선택 상태만 변경하며 실제 승인 진행 상태는 유지
+function selectStage(key) {
+	selectedKey.value = key;
+	expanded.value = true;
+
+	const button = buttons.get(key);
+	const scroll = diagram.value?.parentElement;
+	if (!button || !scroll) {
+		return;
+	}
+
+	// 좁은 화면에서 선택한 단계가 가려지면 가로 스크롤 영역 안으로 이동
+	const outer = scroll.getBoundingClientRect();
+	const inner = button.getBoundingClientRect();
+	if (inner.left < outer.left || inner.right > outer.right) {
+		scroll.scrollLeft +=
+			inner.left - outer.left - (outer.width - inner.width) / 2;
+	}
+}
+
+// 방향키는 인접 단계, Home / End는 첫 단계 / 마지막 단계로 이동
+function onStageKeydown(event) {
+	if (!event.target.closest('[role="tab"]')) {
+		return;
+	}
+
+	const keys = diagramStages.value.map(stage => stage.key);
+	const index = keys.indexOf(selected.value.key);
+	const next = {
+		ArrowRight: (index + 1) % keys.length,
+		ArrowLeft: (index + keys.length - 1) % keys.length,
+		Home: 0,
+		End: keys.length - 1,
+	}[event.key];
+	if (next === undefined) {
+		return;
+	}
+
+	event.preventDefault();
+	selectStage(keys[next]);
+	buttons.get(keys[next])?.focus({ preventScroll: true });
+}
+
+/***************************
+ * 단계 연결선
+ ***************************/
+// 글꼴이나 화면 크기가 바뀌어도 연결선이 실제 단계 버튼의 위치를 따라가도록 계산
+function drawConnections() {
+	if (!diagram.value) {
+		return;
+	}
+
+	const bounds = diagram.value.getBoundingClientRect();
+	const getStageBounds = key => {
+		const rect = buttons
+			.get(key)
+			?.querySelector('.stage-pill')
+			?.getBoundingClientRect();
+		if (!rect) {
+			return null;
+		}
+
+		return {
+			left: rect.left - bounds.left,
+			right: rect.right - bounds.left,
+			top: rect.top - bounds.top,
+			bottom: rect.bottom - bounds.top,
+			x: rect.left - bounds.left + rect.width / 2,
+			y: rect.top - bounds.top + rect.height / 2,
+		};
+	};
+	const paths = [];
+	const labels = [];
+	const currentKey = progress.value.current.key;
+	const incomingFrom = progress.value.incomingFrom;
+	const isCurrentConnection = (from, to) => {
+		if (
+			currentKey === 'revision' &&
+			['reviewers', 'decision'].includes(incomingFrom)
+		) {
+			return (
+				(from === incomingFrom && to === 'revision-join') ||
+				(from === 'revision-join' && to === 'revision')
+			);
+		}
+		return from === incomingFrom && to === currentKey;
+	};
+	const addPath = (from, to, d, arrow = true) => {
+		paths.push({ from, to, d, arrow, active: isCurrentConnection(from, to) });
+	};
+
+	// 요청 유형에 해당하는 기본 단계만 순서대로 연결
+	const main = progress.value.stages.filter(
+		stage =>
+			!stage.branch && !stage.exception && !stage.terminal && !stage.skipped,
+	);
+	for (let i = 0; i < main.length - 1; i++) {
+		const a = getStageBounds(main[i].key);
+		const b = getStageBounds(main[i + 1].key);
+		if (!a || !b) {
+			continue;
+		}
+
+		// 건너뛴 단계가 있으면 상단 우회 경로로, 연속 단계는 가로선으로 연결
+		addPath(
+			main[i].key,
+			main[i + 1].key,
+			main[i + 1].position - main[i].position > 1
+				? `M ${a.x} ${a.top - 4} V 4 H ${b.x} V ${b.top - 5}`
+				: `M ${a.right + 5} ${a.y} H ${b.left - 6}`,
+		);
+	}
+
+	const legal = getStageBounds('legal');
+	const revision = getStageBounds('revision');
+	const reviewers = getStageBounds('reviewers');
+	const decision = getStageBounds('decision');
+	const rejection = getStageBounds('rejected');
+	const submitted = getStageBounds('submitted');
+
+	// Licensing의 제출 단계에서만 바로 위 반려 단계로 연결
+	if (progress.value.workflowType === 'Licensing' && submitted && rejection) {
+		addPath(
+			'submitted',
+			'rejected',
+			`M ${submitted.x} ${submitted.top - 5} V ${rejection.bottom + 6}`,
+		);
+	}
+
+	// 요청자 검토와 검토자 / 승인자 단계에서 법무 재수정으로 돌아오는 경로
+	if (legal && revision && reviewers && decision) {
+		const up = legal.left + 11;
+		const down = legal.right - 11;
+		const join = reviewers.right + 14;
+
+		addPath(
+			'legal',
+			'revision',
+			`M ${down} ${legal.bottom + 5} V ${revision.top - 6}`,
+		);
+		addPath(
+			'revision',
+			'legal',
+			`M ${up} ${revision.top - 5} V ${legal.bottom + 6}`,
+		);
+		addPath(
+			'reviewers',
+			'revision-join',
+			`M ${reviewers.right + 5} ${reviewers.y} H ${join} V ${revision.y}`,
+			false,
+		);
+
+		// 최종 승인 완료 이후에는 승인 단계에서 돌아오는 연결선 미표시
+		if (progress.value.code !== 'S03') {
+			addPath(
+				'decision',
+				'revision-join',
+				`M ${decision.right + 5} ${decision.y} H ${decision.right + 14} V ${revision.y} H ${join}`,
+				false,
+			);
+		}
+
+		// 검토와 최종 결정의 반환 경로는 하나의 선으로 합쳐 법무 재수정에 연결
+		addPath(
+			'revision-join',
+			'revision',
+			`M ${join} ${revision.y} H ${revision.right + 6}`,
+		);
+		labels.push(
+			{
+				text: 'Resubmit',
+				x: up,
+				y: (legal.bottom + revision.top) / 2,
+				active: isCurrentConnection('revision', 'legal'),
+			},
+			{
+				text: 'Revise',
+				x: down,
+				y: (legal.bottom + revision.top) / 2,
+				active: isCurrentConnection('legal', 'revision'),
+			},
+		);
+	}
+
+	// 상세에서 다른 단계를 선택해도 현재 진행 단계의 강조선은 유지
+	geometry.value = {
+		width: bounds.width,
+		height: bounds.height,
+		paths,
+		labels,
+	};
+}
+
+/***************************
+ * 상태 변경 및 생명주기
+ ***************************/
+// 요청 또는 현재 단계가 바뀌면 새 현재 단계를 기본 상세 대상으로 사용
+watch(
+	() => [props.request.ctrtReqId, progress.value.current.key],
+	() => {
+		selectedKey.value = null;
+	},
+);
+
+// 다른 요청으로 이동할 때는 상세 패널을 접은 상태로 초기화
+watch(
+	() => props.request.ctrtReqId,
+	() => {
+		expanded.value = false;
+	},
+);
+
+// 단계 구성 변경이 DOM에 반영된 뒤 연결선을 다시 계산
+watch(
+	() => [
+		progress.value.workflowType,
+		progress.value.current.key,
+		progress.value.incomingFrom,
+		progress.value.code,
+	],
+	async () => {
+		await nextTick();
+		drawConnections();
+	},
+);
+
+onMounted(() => {
+	// 화면 크기와 버튼 너비 변경을 관찰해 연결선 위치 조정
+	observer = new ResizeObserver(drawConnections);
+	observer.observe(diagram.value);
+	for (const button of buttons.values()) {
+		observer.observe(button);
+	}
+
+	// 웹폰트 적용 후 버튼 너비가 달라질 수 있으므로 한 번 더 계산
+	document.fonts?.ready.then(() => {
+		if (diagram.value) {
+			drawConnections();
+		}
+	});
+	drawConnections();
+});
+
+// 화면 종료 시 DOM 크기 관찰을 해제
+onBeforeUnmount(() => observer?.disconnect());
+</script>
+
+<style scoped>
+/* 공통 영역 및 현재 진행 요약 */
+.approval-progress {
+	border-top: 1px solid var(--teal-color, #002053);
+	margin-bottom: 20px;
+	padding-top: 12px;
+	font-size: 13px;
+	color: #111;
+	min-width: 0;
+}
+.approval-progress h2,
+.approval-progress h3,
+.approval-progress h4,
+.approval-progress p {
+	margin: 0;
+}
+.approval-progress h2,
+.approval-progress h3 {
+	font-size: 16px;
+	font-weight: 700;
+	line-height: 1.5;
+}
+.progress-heading,
+.section-heading {
+	display: flex;
+	align-items: baseline;
+	flex-wrap: wrap;
+	gap: 10px;
+}
+.progress-heading > span,
+.muted,
+.stage-caption,
+small {
+	color: #666;
+	font-size: 12px;
+	line-height: 1.5;
+}
+.current-summary {
+	margin-top: 5px !important;
+	font-size: 12px;
+	line-height: 1.5;
+	overflow-wrap: anywhere;
+}
+.current-summary > span {
+	color: #666;
+}
+
+/* 단계 배치 및 가로 스크롤 */
+.stage-scroll {
+	overflow-x: auto;
+	/* 가로 스크롤 영역의 위아래에도 윤곽선이 잘리지 않을 여백 확보 */
+	padding: 5px 5px 30px;
+	margin-top: 12px;
+	margin-inline: -5px;
+}
+.stage-diagram {
+	position: relative;
+	isolation: isolate;
+	display: grid;
+	grid-template-columns:
+		minmax(70px, 1fr) minmax(85px, 1fr) minmax(90px, 1fr) minmax(160px, 1.5fr)
+		minmax(max-content, 1fr) minmax(120px, 1fr);
+	column-gap: 24px;
+	grid-template-rows: repeat(3, 28px);
+	row-gap: 50px;
+	min-width: 880px;
+	padding: 7px 20px 2px;
+}
+.stage-diagram.marketing-flow {
+	grid-template-columns:
+		minmax(70px, 1fr) minmax(85px, 1fr) minmax(160px, 1.6fr)
+		minmax(max-content, 1fr) minmax(120px, 1.12fr);
+	grid-template-rows: repeat(2, 28px);
+	min-width: 750px;
+}
+.stage {
+	grid-row: 2;
+	display: flex;
+	justify-content: center;
+	min-width: 0;
+	z-index: 1;
+}
+.stage.revision-stage {
+	grid-row: 3;
+	grid-column: 4;
+}
+.stage.rejection-stage {
+	grid-row: 1;
+	grid-column: 2;
+}
+.marketing-flow .stage {
+	grid-row: 1;
+}
+.marketing-flow .stage.revision-stage {
+	grid-row: 2;
+	grid-column: 3;
+}
+.stage.exception-stage {
+	grid-row: 4;
+	grid-column: 1 / -1;
+	justify-content: flex-start;
+}
+.marketing-flow .stage.exception-stage {
+	grid-row: 3;
+}
+.stage button {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 4px;
+	position: relative;
+	/* 공통 버튼의 잘림과 기본 크기가 단계 윤곽선 및 연결선 간격에 영향을 주지 않도록 설정 */
+	width: auto;
+	min-width: 0;
+	height: 28px;
+	min-height: 28px;
+	border-radius: 14px;
+	overflow: visible;
+	align-self: flex-start;
+	border: 0;
+	padding: 0;
+	background: transparent;
+	cursor: pointer;
+	font: inherit;
+}
+
+/* 단계별 색상과 현재 / 선택 상태 */
+.stage-pill {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	border-radius: 20px;
+	box-sizing: border-box;
+	height: 28px;
+	min-height: 28px;
+	padding: 4px 12px;
+	background: #e6e6e6;
+	color: #666;
+	white-space: nowrap;
+	font-size: 12px;
+	font-weight: 400;
+	line-height: 20px;
+}
+.stage-pill.reached {
+	color: white;
+}
+.stage-pill.reached.pink {
+	background: var(--pink-color, #f0828c);
+}
+.stage-pill.reached.beige {
+	background: var(--beige-color, #ceae86);
+}
+.stage-pill.reached.blue {
+	background: var(--blue-color, #0075dc);
+}
+.stage-pill.reached.yellow {
+	background: var(--yellow-color, #eebe00);
+	color: #111;
+}
+.stage-pill.reached.green {
+	background: var(--green-color, #55b255);
+}
+.stage-pill.reached.brown {
+	background: #8d5b0e;
+}
+.stage-pill.reached.red {
+	background: var(--secondary-color, #dc0014);
+}
+.stage-pill.current {
+	box-shadow:
+		0 0 0 3px #fff,
+		0 0 0 5px #000;
+}
+.stage button[aria-selected='true'] .stage-pill:not(.current) {
+	box-shadow:
+		0 0 0 3px #fff,
+		0 0 0 5px #888;
+}
+.stage button:focus-visible {
+	outline: none;
+}
+.stage button:focus-visible .stage-pill {
+	box-shadow:
+		0 0 0 3px #fff,
+		0 0 0 5px #0075dc;
+}
+.stage-caption {
+	position: absolute;
+	top: 37px;
+	white-space: nowrap;
+	color: #111;
+	font-size: 11px;
+	font-weight: 600;
+	line-height: 16px;
+}
+
+/* 기본 진행선 및 법무 재수정 반환선 */
+.connections {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	pointer-events: none;
+	overflow: visible;
+}
+.connections > path {
+	fill: none;
+	stroke: #aaa;
+	stroke-width: 1;
+}
+.connections > path.current-connection {
+	stroke: #000;
+}
+.connections text {
+	fill: #666;
+	font-family: inherit;
+	font-size: 10px;
+	font-weight: 400;
+	paint-order: stroke;
+	stroke: #fff;
+	stroke-width: 4px;
+	stroke-linejoin: round;
+}
+.connections text.current-connection {
+	fill: #000;
+}
+/* 상세 패널 펼치기 / 접기 */
+.expand-row {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	margin-top: 8px;
+}
+.expand-row::before,
+.expand-row::after {
+	content: '';
+	height: 1px;
+	background: #ddd;
+	flex: 1;
+}
+.expand-row button {
+	width: 32px;
+	height: 32px;
+	display: grid;
+	place-items: center;
+	background: #fff;
+	border: 0;
+	cursor: pointer;
+}
+.disclosure {
+	width: 8px;
+	height: 8px;
+	border: solid #111;
+	border-width: 0 1px 1px 0;
+	transform: rotate(45deg) translate(-2px, -2px);
+}
+.disclosure.expanded {
+	transform: rotate(225deg) translate(-1px, -1px);
+}
+
+/* 선택한 단계의 작업 안내 */
+.stage-details {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+	gap: 16px;
+	padding: 10px 0 12px;
+	border-bottom: 1px solid #ddd;
+}
+.action-card {
+	border: 1px solid #ddd;
+	background: #f7f7f7;
+	padding: 10px;
+	border-radius: 4px;
+	line-height: 1.4;
+}
+.eyebrow {
+	color: #555;
+	font-size: 11px;
+	font-weight: 700;
+}
+.action-card h3 {
+	margin: 4px 0 6px;
+}
+.action-card > .muted {
+	display: inline;
+	margin-left: 6px;
+}
+.action-card > p:last-child {
+	margin-top: 6px;
+}
+.stage-rule {
+	border-left: 2px solid #ceae86;
+	padding-left: 8px;
+	margin: 8px 0 !important;
+	line-height: 1.4;
+}
+.up-next,
+.linked-files {
+	border-top: 1px solid #ddd;
+	padding-top: 8px;
+	margin-top: 8px;
+}
+.linked-files {
+	margin-top: 10px;
+}
+.up-next p,
+.context-note {
+	color: #555;
+	line-height: 1.45;
+	margin-top: 4px !important;
+}
+
+/* 검토자 응답 표 및 응답률 */
+.section-heading {
+	justify-content: space-between;
+}
+.reviewer-responses {
+	margin-bottom: 12px;
+}
+progress {
+	display: block;
+	width: 100%;
+	height: 4px;
+	margin: 8px 0;
+	border: 0;
+	background: #eee;
+	accent-color: #0075dc;
+}
+progress::-webkit-progress-bar {
+	background: #eee;
+}
+progress::-webkit-progress-value {
+	background: #0075dc;
+}
+table {
+	border-collapse: collapse;
+	width: 100%;
+	text-align: left;
+	font-size: 12px;
+}
+th {
+	background: #eee;
+	font-weight: 700;
+}
+th,
+td {
+	padding: 8px 6px;
+	border-bottom: 1px solid #ddd;
+	overflow-wrap: anywhere;
+}
+td:first-child {
+	font-weight: 700;
+}
+td small {
+	display: block;
+	font-weight: 400;
+	margin-top: 4px;
+}
+.response-state::before {
+	content: '';
+	display: inline-block;
+	width: 8px;
+	height: 8px;
+	background: #999;
+	border-radius: 50%;
+	margin-right: 6px;
+}
+.response-state.responded::before {
+	background: #55b255;
+}
+.reviewer-responses > p {
+	margin-top: 10px !important;
+}
+
+/* 저장 활동, 회차별 응답 및 현재 연결된 파일 */
+.redraft-record {
+	margin-top: 12px !important;
+	padding: 12px;
+	border-left: 2px solid #ceae86;
+	background: #f7f7f7;
+	font-size: 13px;
+	line-height: 1.7;
+	overflow-wrap: anywhere;
+}
+.redraft-record a {
+	color: #0075dc;
+	text-decoration: underline;
+}
+.redraft-time {
+	display: block;
+}
+.requester-actions {
+	list-style: none;
+	margin: 8px 0;
+	padding: 0;
+	font-size: 12px;
+	line-height: 1.4;
+}
+.requester-actions li {
+	padding: 6px 8px;
+	border-left: 2px solid #0075dc;
+	background: #f7f7f7;
+	overflow-wrap: anywhere;
+}
+.requester-actions li + li {
+	margin-top: 4px;
+}
+.requester-action-meta {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 2px 6px;
+}
+.requester-action-meta span {
+	font-size: 10px;
+	color: #666;
+}
+.requester-action-time {
+	margin-left: auto;
+}
+.requester-actions p {
+	margin-top: 2px;
+}
+.activity-list {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+.activity-list li {
+	padding: 8px 0;
+	border-bottom: 1px solid #ddd;
+	overflow-wrap: anywhere;
+}
+.activity-list li > p {
+	margin-top: 4px;
+}
+.activity-list blockquote {
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+	background: #f7f7f7;
+	border-left: 2px solid #ceae86;
+	padding: 10px 12px;
+	margin: 10px 0 0;
+	line-height: 1.7;
+}
+.response-round {
+	margin-top: 4px;
+}
+.response-round > summary {
+	cursor: pointer;
+	padding: 4px 0;
+	font-size: 12px;
+	font-weight: 700;
+	line-height: 1.4;
+}
+.empty-activity {
+	margin-top: 12px !important;
+}
+.linked-files h4 {
+	margin-bottom: 10px;
+	font-size: 13px;
+	font-weight: 700;
+}
+.more-linked-files {
+	padding: 8px 0;
+}
+.more-linked-files summary {
+	cursor: pointer;
+	font-size: 12px;
+	font-weight: 600;
+}
+
+/* 키보드 초점 및 좁은 화면의 상세 패널 배치 */
+button:focus-visible,
+summary:focus-visible,
+[role='tabpanel']:focus-visible {
+	outline: 2px solid #0075dc;
+	outline-offset: 4px;
+}
+@media (max-width: 1000px) {
+	.stage-details {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+</style>
+
 
